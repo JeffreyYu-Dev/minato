@@ -14,7 +14,6 @@ Item {
     Auth {
         // if the login was successful navigate to calendar page
         // navigate to calendar page if successful
-
         id: auth
 
         onLoginSuccess: (sucess) => {
