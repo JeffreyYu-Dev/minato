@@ -3,7 +3,7 @@
 
 class Cache {
 private:
-  QSettings settings; // Created on stack, no pointers!
+  QSettings settings;
 
   Cache() : settings("cs3307", "Minato") {}
 

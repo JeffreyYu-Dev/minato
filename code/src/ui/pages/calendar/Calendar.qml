@@ -1,9 +1,8 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import src 1.0
-import themes 1.0
 import components 1.0
+import themes 1.0
 
 RowLayout {
     anchors.fill: parent
@@ -53,8 +52,9 @@ RowLayout {
                 Layout.fillHeight: true
                 Layout.fillWidth: true
                 color: Themes.base
-                CustomText{
-                    text:"LOGIN()"
+
+                CustomText {
+                    text: "LOGIN()"
                 }
 
             }

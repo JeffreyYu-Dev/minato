@@ -9,6 +9,7 @@ qt_add_qml_module(components
     VERSION 1.0
     QML_FILES
         profile/Avatar.qml
-        inputs/CustomButton.qml
+        inputs/LoginButton.qml
         text/CustomText.qml
+        inputs/CustomButton.qml
 )

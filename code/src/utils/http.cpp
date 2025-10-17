@@ -1,0 +1,59 @@
+#include <QDebug>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QString>
+#include <QUrl>
+#include <http.h>
+
+QVariantMap jsonToMap(const QByteArray &json) {
+  QJsonDocument doc = QJsonDocument::fromJson(json);
+  QJsonObject obj = doc.object();
+  return obj.toVariantMap();
+}
+
+HTTP::HTTP() : QObject(nullptr) {
+  networkManager = new QNetworkAccessManager(this);
+}
+
+void HTTP::GET(const QString &url) {
+  QNetworkRequest request(url);
+  QNetworkReply *res = networkManager->get(request);
+  connect(res, &QNetworkReply::finished, this, [this, res]() {
+    if (res->error() == QNetworkReply::NoError) {
+      QVariantMap map = jsonToMap(res->readAll());
+      qDebug() << "GET: success!";
+      emit getRequestFinished(map);
+
+    } else {
+      QVariantMap map = jsonToMap(res->readAll());
+      qDebug() << "GET: failed!";
+      emit getRequestFinished(map);
+    }
+    res->deleteLater();
+  });
+}
+
+void HTTP::POST(const QString &url, const QByteArray &data) {
+  QNetworkRequest request(url);
+  request.setHeader(QNetworkRequest::ContentTypeHeader,
+                    "application/json; charset=utf-8");
+  QNetworkReply *res = networkManager->post(request, data);
+  connect(res, &QNetworkReply::finished, this, [this, res]() {
+    if (res->error() == QNetworkReply::NoError) {
+      QVariantMap map = jsonToMap(res->readAll());
+      qDebug() << "POST: success!";
+      emit postRequestFinished(map);
+    } else {
+      QVariantMap map = jsonToMap(res->readAll());
+      qDebug() << "POST: failed!";
+      emit postRequestFinished(map);
+    }
+    res->deleteLater();
+  });
+}
+
+void HTTP::PATCH() {}
+void HTTP::DELETE() {}

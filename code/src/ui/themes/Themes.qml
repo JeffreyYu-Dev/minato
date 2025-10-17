@@ -1,5 +1,5 @@
-pragma Singleton
 import QtQuick
+pragma Singleton
 
 QtObject {
     // TODO: need a function to get system preferences for theme
@@ -115,18 +115,12 @@ QtObject {
     readonly property int font_bold: 700
     readonly property int font_extrabold: 800
     readonly property int font_black: 900
-
-
-
     // durations
     readonly property int duration_75: 75
     readonly property int duration_100: 100
     readonly property int duration_150: 150
     readonly property int duration_200: 200
     readonly property int duration_300: 300
-
-
-
     // theme data
     readonly property var themeData: {
         "Latte": {
@@ -283,4 +277,5 @@ QtObject {
     jetbrainsMono: FontLoader {
         source: "qrc:/assets/fonts/JetBrainsMono/ttf/JetBrainsMono.ttf"
     }
+
 }

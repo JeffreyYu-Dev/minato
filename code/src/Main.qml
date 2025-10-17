@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import src 1.0
+import pages 1.0
 import themes 1.0
 
-ApplicationWindow {
+Window {
     id: app
 
     property bool isOpened: false
@@ -12,7 +12,7 @@ ApplicationWindow {
     visible: true
     width: 640
     height: 480
-    title: qsTr("GroupUp")
+    title: qsTr("Minato")
     color: Themes.mantle
 
     StackView {
@@ -20,12 +20,25 @@ ApplicationWindow {
 
         anchors.fill: parent
         initialItem: login
+
+        pushEnter: Transition {
+        }
+
+        pushExit: Transition {
+        }
+
+        popEnter: Transition {
+        }
+
+        popExit: Transition {
+        }
+
     }
 
     Component {
-        id: station
+        id: calendar
 
-        Station {
+        Calendar {
         }
 
     }
@@ -34,6 +47,14 @@ ApplicationWindow {
         id: login
 
         Login {
+        }
+
+    }
+
+    Component {
+        id: signUp
+
+        Register {
         }
 
     }
