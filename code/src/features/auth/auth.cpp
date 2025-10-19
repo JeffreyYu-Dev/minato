@@ -44,3 +44,5 @@ void Auth::signUp(QString username, QString password, QString firstname,
 
   //   TODO: cache token
 }
+
+void Auth::logout() {}

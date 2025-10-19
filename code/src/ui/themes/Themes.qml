@@ -268,7 +268,7 @@ QtObject {
     readonly property color mantle: themeData[currentTheme].mantle
     readonly property color crust: themeData[currentTheme].crust
     // Current Theme
-    property string currentTheme: "Mocha"
+    property string currentTheme: "Latte"
 
     function themeSwitcher(theme) {
         currentTheme = theme;

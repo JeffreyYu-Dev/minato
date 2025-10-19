@@ -15,9 +15,12 @@ public:
                           QString lastname);
   Q_INVOKABLE void signIn(QString username, QString password);
 
+  Q_INVOKABLE void logout();
+
 signals:
   void loginSuccess(bool success);
   void signUpSuccess(bool success);
+  void logoutSuccess(bool success);
 };
 
 #endif

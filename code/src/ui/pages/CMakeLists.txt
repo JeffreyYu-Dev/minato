@@ -10,6 +10,5 @@ qt_add_qml_module(pages
         calendar/sidebar/MainHeader.qml
         calendar/sidebar/SidebarContainer.qml
         login/Login.qml
-        login/LoginButton.qml
         register/Register.qml
 )

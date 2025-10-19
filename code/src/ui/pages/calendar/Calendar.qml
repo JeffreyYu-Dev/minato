@@ -5,7 +5,6 @@ import components 1.0
 import themes 1.0
 
 RowLayout {
-    anchors.fill: parent
     spacing: 0
 
     SidebarContainer {

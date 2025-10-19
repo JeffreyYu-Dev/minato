@@ -11,4 +11,5 @@ qt_add_qml_module(components
         profile/Avatar.qml
         text/CustomText.qml
         inputs/CustomButton.qml
+        inputs/SignInOrUpButton.qml
 )
