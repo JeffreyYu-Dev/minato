@@ -47,13 +47,14 @@ RowLayout {
 
             // CALENDAR
             Rectangle {
+                // calendar
+
                 radius: Themes.rounded_sm
                 Layout.fillHeight: true
                 Layout.fillWidth: true
                 color: Themes.base
 
-                CustomText {
-                    text: "LOGIN()"
+                CustomCalendar {
                 }
 
             }

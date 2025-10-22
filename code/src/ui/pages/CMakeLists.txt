@@ -6,9 +6,11 @@ qt_add_qml_module(pages
     URI "pages"
     VERSION 1.0
     QML_FILES
-        calendar/Calendar.qml
-        calendar/sidebar/MainHeader.qml
-        calendar/sidebar/SidebarContainer.qml
+        main/CalendarContainer.qml
+        main/sidebar/MainHeader.qml
+        main/sidebar/SidebarContainer.qml
         login/Login.qml
+        main/calendar/CustomCalendar.qml
         register/Register.qml
+        main/calendar/views/week/Week.qml
 )

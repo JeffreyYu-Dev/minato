@@ -56,4 +56,21 @@ void HTTP::POST(const QString &url, const QByteArray &data) {
 }
 
 void HTTP::PATCH() {}
-void HTTP::DELETE() {}
+
+void HTTP::DELETE(const QString &url, const QByteArray &data) {
+  QNetworkRequest request(url);
+  QNetworkReply *res = networkManager->deleteResource(request);
+
+  connect(res, &QNetworkReply::finished, this, [this, res]() {
+    if (res->error() == QNetworkReply::NoError) {
+      QVariantMap map = jsonToMap(res->readAll());
+      qDebug() << "DELETE: success!";
+      emit postRequestFinished(map);
+    } else {
+      QVariantMap map = jsonToMap(res->readAll());
+      qDebug() << "DELETE: failed!";
+      emit postRequestFinished(map);
+    }
+    res->deleteLater();
+  });
+}

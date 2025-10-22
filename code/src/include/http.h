@@ -20,7 +20,7 @@ public:
 
   void PATCH();
 
-  void DELETE();
+  void DELETE(const QString &url, const QByteArray &data);
 
 private:
   explicit HTTP();
@@ -34,6 +34,7 @@ private:
 signals:
   void getRequestFinished(const QVariantMap &response);
   void postRequestFinished(const QVariantMap &response);
+  void deleteRequestFinished(const QVariantMap &response);
 };
 
 #endif

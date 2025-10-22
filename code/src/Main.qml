@@ -38,7 +38,7 @@ Window {
     Component {
         id: calendar
 
-        Calendar {
+        CalendarContainer {
         }
 
     }

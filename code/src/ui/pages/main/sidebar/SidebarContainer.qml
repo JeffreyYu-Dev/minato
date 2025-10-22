@@ -19,6 +19,16 @@ Column {
 
         Avatar {
             id: userAvatar
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    // windowManager.push(profilePage);
+                    console.log("Avatar clicked");
+                }
+            }
+
         }
 
         Column {

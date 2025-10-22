@@ -22,12 +22,14 @@ qt_add_qml_module(appMinato
         Main.qml
 
     SOURCES
-        utils/useCache.cpp
+        utils/cache.cpp
+        include/cache.h
         features/auth/auth.cpp
         utils/http.cpp
-        include/appConfig.h
         include/auth.h
         include/http.h
+        include/appState.h
+        state/appState.cpp
 )
 
 qt_add_resources(appMinato "resources"
