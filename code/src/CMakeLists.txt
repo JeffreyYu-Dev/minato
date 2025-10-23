@@ -30,6 +30,8 @@ qt_add_qml_module(appMinato
         include/http.h
         include/appState.h
         state/appState.cpp
+        include/calendarController.h
+        features/calendar/calendarController.cpp
 )
 
 qt_add_resources(appMinato "resources"
@@ -46,6 +48,7 @@ qt_add_resources(appMinato "resources"
         ui/assets/icons/square-pen.svg
         ui/assets/icons/triangle-alert.svg
         ui/assets/icons/upload.svg
+        ui/assets/icons/plus.svg
 )
 
 add_subdirectory(ui/components/)

@@ -270,8 +270,12 @@ QtObject {
     // Current Theme
     property string currentTheme: "Latte"
 
-    function themeSwitcher(theme) {
-        currentTheme = theme;
+    function getColourPalette() {
+        return [rosewater, flamingo, pink, mauve, red, maroon, peach, yellow, green, teal, sky, sapphire, blue, lavender];
+    }
+
+    function getRandomColourFromPalette() {
+        return getColourPalette()[Math.floor(Math.random() * getColourPalette().length)];
     }
 
     jetbrainsMono: FontLoader {

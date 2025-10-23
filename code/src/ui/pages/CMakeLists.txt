@@ -13,4 +13,10 @@ qt_add_qml_module(pages
         main/calendar/CustomCalendar.qml
         register/Register.qml
         main/calendar/views/week/Week.qml
+        main/sidebar/SidebarCalendar.qml
+        main/sidebar/CalendarCategory.qml
+        main/sidebar/SidebarCalendarPopoverMenu.qml
+
+
+
 )

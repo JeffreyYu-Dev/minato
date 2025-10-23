@@ -1,5 +1,7 @@
+import Minato 1.0
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import components 1.0
 import themes 1.0
@@ -9,10 +11,16 @@ Column {
 
     Layout.margins: Themes.m_2
 
+    Auth {
+        id: auth
+    }
+
     // USER ACCOUNTS
     Row {
         // TODO: dropdown menu when avatar is clicked
-        id: user
+        id: userAccount
+
+        property var user: AppState.getUser()
 
         padding: Themes.p_2
         spacing: Themes.m_4
@@ -35,7 +43,7 @@ Column {
             spacing: Themes.w_1
 
             CustomText {
-                text: "Jeffrey Yu"
+                text: userAccount.user.username
                 font.pointSize: Themes.text_sm
                 font.weight: Themes.font_bold
             }
@@ -71,6 +79,9 @@ Column {
     // FOLDER STRUCTURE
     Column {
         // ONE CALENDAR
+
+        property var calendars: AppState.getSidebarCalendars()
+
         width: parent.width
         spacing: Themes.m_1
 
@@ -79,165 +90,10 @@ Column {
             id: mainHeader
         }
 
-        // one calendar
-        Column {
-            width: parent.width
-            spacing: Themes.m_1 / 2
-
-            Rectangle {
-                width: parent.width
-                height: calendar.height
-                color: Qt.rgba(Themes.green.r, Themes.green.g, Themes.green.b, 0.3)
-                radius: Themes.rounded_xs
-
-                CustomButton {
-                    id: calendar
-
-                    leftPadding: Themes.p_2
-                    rightPadding: Themes.p_2
-                    topPadding: Themes.p_1
-                    bottomPadding: Themes.p_1
-                    background: null
-                    text: "My calendar"
-                    palette.buttonText: Themes.green
-                    font.pointSize: Themes.text_sm
-
-                    icon {
-                        color: Themes.green
-                        source: "qrc:assets/icons/calendar"
-                    }
-
-                }
-
-            }
-
-            Row {
-                width: parent.width - 1 - 1 - Themes.m_4
-                spacing: Themes.m_1
-
-                // THIS IS A SPACER
-                Rectangle {
-                    height: 1
-                    width: 1
-                    color: 'transparent'
-                }
-
-                // VERTICAL LINE
-                Rectangle {
-                    height: categories.implicitHeight
-                    width: 1
-                    color: Themes.green
-                }
-
-                Column {
-                    id: categories
-
-                    width: parent.width
-
-                    RowLayout {
-                        width: parent.width
-
-                        CustomText {
-                            padding: Themes.p_1
-                            text: "Classes"
-                            font.pointSize: Themes.text_sm
-                        }
-
-                        // SPACER
-                        Item {
-                            Layout.fillWidth: true // This pushes the rectangle to the right
-                        }
-
-                        Rectangle {
-                            // Remove Layout.alignment
-                            Layout.preferredWidth: Themes.w_2
-                            Layout.preferredHeight: Themes.w_2
-                            radius: Themes.rounded_full
-                            color: Themes.flamingo
-                        }
-
-                    }
-
-                    RowLayout {
-                        width: parent.width
-
-                        CustomText {
-                            padding: Themes.p_1
-                            text: "Gym"
-                            font.pointSize: Themes.text_sm
-                        }
-
-                        // SPACER
-                        Item {
-                            Layout.fillWidth: true // This pushes the rectangle to the right
-                        }
-
-                        Rectangle {
-                            // Remove Layout.alignment
-                            Layout.preferredWidth: Themes.w_2
-                            Layout.preferredHeight: Themes.w_2
-                            radius: Themes.rounded_full
-                            color: Themes.mauve
-                        }
-
-                    }
-
-                    RowLayout {
-                        width: parent.width
-
-                        CustomText {
-                            padding: Themes.p_1
-                            text: "Gaming"
-                            font.pointSize: Themes.text_sm
-                            font.strikeout: true
-                            opacity: 0.3
-                        }
-
-                        // SPACER
-                        Item {
-                            Layout.fillWidth: true // This pushes the rectangle to the right
-                        }
-
-                        Rectangle {
-                            // Remove Layout.alignment
-                            Layout.preferredWidth: Themes.w_2
-                            Layout.preferredHeight: Themes.w_2
-                            radius: Themes.rounded_full
-                            color: Themes.rosewater
-                        }
-
-                    }
-
-                    RowLayout {
-                        width: parent.width
-
-                        CustomText {
-                            padding: Themes.p_1
-                            text: "Studying"
-                            font.pointSize: Themes.text_sm
-                            font.strikeout: true
-                            opacity: 0.3
-                        }
-
-                        // SPACER
-                        Item {
-                            Layout.fillWidth: true // This pushes the rectangle to the right
-                        }
-
-                        Rectangle {
-                            // Remove Layout.alignment
-                            Layout.preferredWidth: Themes.w_2
-                            Layout.preferredHeight: Themes.w_2
-                            radius: Themes.rounded_full
-                            color: Themes.yellow
-                        }
-
-                    }
-
-                }
-
-            }
-
+        SidebarCalendar {
+            calendarData: parent.calendars[0]
+            calendarId: parent.calendars[0].id
+            name: parent.calendars[0].title
         }
 
         CustomText {

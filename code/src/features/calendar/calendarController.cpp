@@ -1,0 +1,20 @@
+#include <QString>
+#include <QVariantMap>
+#include <auth.h>
+#include <calendarController.h>
+#include <http.h>
+
+CalendarController::CalendarController() {}
+
+void CalendarController::getCalendar(QString calendarId) {
+
+  QVariantMap headers;
+  headers["Authorization"] = "Bearer " + auth.getTokenFromCache();
+
+  QString url = "http://localhost:3000/api/calender?calendarid=" + calendarId;
+
+  HTTP::getInstance().GET(url, headers);
+
+  connect(&HTTP::getInstance(), &HTTP::getRequestFinished, this,
+          [this](const QVariantMap &response) { qDebug() << response; });
+}

@@ -1,5 +1,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <appState.h>
 #include <auth.h>
 #include <cache.h>
 #include <http.h>
@@ -35,6 +36,11 @@ void Auth::signIn(QString username, QString password) {
             qDebug() << "Storing tokens from login";
             Auth::storeTokens(token, refreshToken);
 
+            //   store user in app state
+            AppState::instance()->setUser(response["session"].toMap());
+            AppState::instance()->setSidebarCalendars(
+                response["calendars"].toList());
+
             emit loginSuccess(response.value("success").toBool());
           });
 }
@@ -66,6 +72,11 @@ void Auth::signUp(QString username, QString password, QString firstname,
             qDebug() << "Storing tokens from signup";
             Auth::storeTokens(token, refreshToken);
 
+            //   store user in app state
+
+            AppState::instance()->setUser(response["session"].toMap());
+            AppState::instance()->setSidebarCalendars(
+                response["calendars"].toList());
             emit signUpSuccess(response.value("success").toBool());
           });
 }
@@ -118,6 +129,11 @@ void Auth::autoLogin() {
             bool isValid = response["valid"].toBool();
             if (isValid) {
               qDebug() << "Refresh token is valid. Auto-login successful.";
+
+              AppState::instance()->setUser(response["session"].toMap());
+              AppState::instance()->setSidebarCalendars(
+                  response["calendars"].toList());
+
               emit loginSuccess(true);
             } else {
               qDebug() << "Refresh token is invalid. Auto-login failed.";

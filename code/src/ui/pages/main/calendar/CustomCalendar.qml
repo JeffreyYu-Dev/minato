@@ -18,10 +18,7 @@ Item {
     //     }
     // }
 
-    anchors {
-        fill: parent
-        margins: Themes.m_1
-    }
+    anchors.fill: parent
 
     Week {
     }

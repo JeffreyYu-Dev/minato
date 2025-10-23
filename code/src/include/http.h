@@ -14,9 +14,10 @@ public:
     return instance;
   }
 
-  void GET(const QString &url);
+  void GET(const QString &url, const QVariantMap &headers = QVariantMap());
 
-  void POST(const QString &url, const QByteArray &data);
+  void POST(const QString &url, const QByteArray &data,
+            const QVariantMap &headers = QVariantMap());
 
   void PATCH();
 

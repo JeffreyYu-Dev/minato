@@ -6,14 +6,13 @@ import components 1.0
 import themes 1.0
 
 Item {
-    // check if the user is already logged in
-    // check if we have valid refresh token
-
     property var loading: false
     property var username: ""
     property var password: ""
     property var signInError: false
 
+    // check if the user is already logged in
+    // check if we have valid refresh token
     Component.onCompleted: {
         auth.autoLogin();
     }
