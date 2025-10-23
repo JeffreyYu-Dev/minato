@@ -171,6 +171,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         clip: true
+        
 
         Flickable {
             id: flickable

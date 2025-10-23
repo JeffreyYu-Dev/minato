@@ -10,6 +10,12 @@ Button {
         pointSize: Themes.text_sm
         family: Themes.defaultFont
     }
+    
+    icon{
+        width: Themes.w_4
+        height: Themes.h_4
+
+    }
 
     background: Rectangle {
         color: this.hovered ? Themes.surface1 : Themes.surface0

@@ -16,6 +16,8 @@ qt_add_qml_module(pages
         main/sidebar/SidebarCalendar.qml
         main/sidebar/CalendarCategory.qml
         main/sidebar/SidebarCalendarPopoverMenu.qml
+        main/calendar/views/month/Month.qml
+        
 
 
 

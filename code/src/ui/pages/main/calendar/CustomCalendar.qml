@@ -20,7 +20,10 @@ Item {
 
     anchors.fill: parent
 
-    Week {
-    }
+   Week {
+     }
+    // Month{
+
+    // }
 
 }
