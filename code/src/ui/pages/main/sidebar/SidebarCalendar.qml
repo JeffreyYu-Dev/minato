@@ -42,17 +42,34 @@ Column {
 
         }
 
-        SidebarCalendarPopoverMenu {
+        DropDown {
             id: calendarMenu
+
+            offset: Themes.m_2
+
+            DropDownItem {
+                buttonText: "Create category"
+                onMenuItemClicked: () => {
+                }
+            }
+
+            DropDownItem {
+                buttonText: "Rename"
+            }
+
+            DropDownItem {
+                buttonText: "Change colour"
+            }
+
         }
 
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: (mouse) => {
+            onPressed: (mouse) => {
                 if (mouse.button === Qt.RightButton)
-                    calendarMenu.popup(mouse.x, mouse.y);
+                    calendarMenu.open();
 
             }
         }
