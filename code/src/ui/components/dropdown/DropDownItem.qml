@@ -15,6 +15,7 @@ MenuItem {
 
     signal menuItemClicked()
 
+    width: parent.width
     padding: Themes.p_2
     onTriggered: menuItemClicked()
 
