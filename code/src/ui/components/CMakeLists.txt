@@ -12,4 +12,6 @@ qt_add_qml_module(components
         text/CustomText.qml
         inputs/CustomButton.qml
         inputs/SignInOrUpButton.qml
+        popup/CustomMenu.qml
+        popup/CustomMenuItem.qml
 )
