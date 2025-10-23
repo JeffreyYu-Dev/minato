@@ -18,6 +18,7 @@ Menu {
     }
 
     background: Rectangle {
+        anchors.fill: parent
         color: Themes.base
         border.color: Themes.crust
         radius: Themes.rounded_lg

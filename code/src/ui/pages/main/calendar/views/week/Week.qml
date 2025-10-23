@@ -5,6 +5,8 @@ import components 1.0
 import themes 1.0
 
 ColumnLayout {
+    id: app
+
     spacing: 0
 
     anchors {
@@ -49,6 +51,7 @@ ColumnLayout {
                     color: Qt.rgba(Themes.lavender.r, Themes.lavender.g, Themes.lavender.b, 0.3)
                     radius: Themes.rounded_full
                 }
+
             }
 
             CustomText {
@@ -62,7 +65,9 @@ ColumnLayout {
                 font {
                     pointSize: Themes.text_xs
                 }
+
             }
+
         }
 
         Row {
@@ -107,6 +112,7 @@ ColumnLayout {
                             left: parent.left
                             bottom: parent.bottom
                         }
+
                     }
 
                     Column {
@@ -114,59 +120,60 @@ ColumnLayout {
 
                         width: parent.width
                         spacing: Themes.m_2
-
-                        anchors {
-                            horizontalCenter: parent.horizontalCenter
-                        }
+                        anchors.horizontalCenter: parent.horizontalCenter
 
                         CustomText {
                             width: parent.width
                             text: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][index]
                             horizontalAlignment: Text.AlignHCenter
-                            color: weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index]
-                                   ? Themes.lavender : Themes.subtext0
+                            color: weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index] ? Themes.lavender : Themes.subtext0
 
-                            font { pointSize: Themes.text_sm }
+                            font {
+                                pointSize: Themes.text_sm
+                            }
+
                         }
 
                         CustomText {
                             width: parent.width
-                            text: weekDayHeader.weekDayNumbers[index] === 1
-                                  ? header.getMonth(
-                                        weekDayHeader.currentDate.getMonth() === 0
-                                        ? weekDayHeader.currentDate.getMonth()
-                                        : weekDayHeader.currentDate.getMonth() + 1
-                                    ) + " " + weekDayHeader.weekDayNumbers[index]
-                                  : weekDayHeader.weekDayNumbers[index]
+                            text: weekDayHeader.weekDayNumbers[index] === 1 ? header.getMonth(weekDayHeader.currentDate.getMonth() === 0 ? weekDayHeader.currentDate.getMonth() : weekDayHeader.currentDate.getMonth() + 1) + " " + weekDayHeader.weekDayNumbers[index] : weekDayHeader.weekDayNumbers[index]
                             horizontalAlignment: Text.AlignHCenter
-                            color: weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index]
-                                   ? Themes.lavender : Themes.subtext0
-                            font { bold: true }
+                            color: weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index] ? Themes.lavender : Themes.subtext0
+
+                            font {
+                                bold: true
+                            }
 
                             Rectangle {
                                 anchors.centerIn: parent
                                 width: Themes.w_6 + Themes.w_1
                                 height: Themes.h_6 + Themes.h_1
-                                color: weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index]
-                                       ? Qt.rgba(Themes.lavender.r, Themes.lavender.g, Themes.lavender.b, 0.3)
-                                       : "transparent"
+                                color: weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index] ? Qt.rgba(Themes.lavender.r, Themes.lavender.g, Themes.lavender.b, 0.3) : "transparent"
                                 radius: Themes.rounded_full
                             }
+
                         }
+
                     }
+
                 }
+
             }
+
         }
+
     }
 
     ScrollView {
         id: scrollView
+
         Layout.fillWidth: true
         Layout.fillHeight: true
         clip: true
 
         Flickable {
             id: flickable
+
             property bool collectingMore: false
             property var activeTaskDialog: null
             property var dayColumns: new Array(7)
@@ -179,16 +186,27 @@ ColumnLayout {
                 var titleGuess = "";
                 for (var i = 0; i < dayColumns.length; i++) {
                     var col = dayColumns[i];
-                    if (!col || !col.events) continue;
+                    if (!col || !col.events)
+                        continue;
+
                     for (var j = 0; j < col.events.length; j++) {
                         var ev = col.events[j];
                         if (ev.groupId === groupId) {
-                            ranges.push({ dayIndex: i, startHour: ev.startTime, endHour: ev.endTime });
-                            if (!titleGuess && ev.title) titleGuess = ev.title;
+                            ranges.push({
+                                "dayIndex": i,
+                                "startHour": ev.startTime,
+                                "endHour": ev.endTime
+                            });
+                            if (!titleGuess && ev.title)
+                                titleGuess = ev.title;
+
                         }
                     }
                 }
-                return { ranges: ranges, title: titleGuess };
+                return {
+                    "ranges": ranges,
+                    "title": titleGuess
+                };
             }
 
             function clearAllPending() {
@@ -196,6 +214,7 @@ ColumnLayout {
                     var d = dayColumns[i];
                     if (d && d.pendingEvents !== undefined)
                         d.pendingEvents = [];
+
                 }
             }
 
@@ -206,22 +225,31 @@ ColumnLayout {
                     var tgt = dayColumns[r.dayIndex];
                     if (tgt) {
                         var arr = tgt.pendingEvents.slice(0);
-                        arr.push({ startTime: r.sHour, endTime: r.eHour, title: pendingTitle });
+                        arr.push({
+                            "startTime": r.sHour,
+                            "endTime": r.eHour,
+                            "title": pendingTitle
+                        });
                         tgt.pendingEvents = arr;
                     }
                 }
             }
 
             function removeGroup(groupId) {
-                if (!groupId) return;
+                if (!groupId)
+                    return ;
+
                 for (var i = 0; i < dayColumns.length; i++) {
                     var col = dayColumns[i];
-                    if (!col || !col.events) continue;
+                    if (!col || !col.events)
+                        continue;
+
                     var remaining = [];
                     for (var j = 0; j < col.events.length; j++) {
                         var ev = col.events[j];
                         if (ev.groupId !== groupId)
                             remaining.push(ev);
+
                     }
                     if (remaining.length !== col.events.length) {
                         col.events = remaining;
@@ -245,10 +273,14 @@ ColumnLayout {
                     function getHourLabels() {
                         var hours = [];
                         for (var i = 0; i < 24; i++) {
-                            if (i === 0) hours.push("12 AM");
-                            else if (i < 12) hours.push(i + " AM");
-                            else if (i === 12) hours.push("12 PM");
-                            else hours.push((i - 12) + " PM");
+                            if (i === 0)
+                                hours.push("12 AM");
+                            else if (i < 12)
+                                hours.push(i + " AM");
+                            else if (i === 12)
+                                hours.push("12 PM");
+                            else
+                                hours.push((i - 12) + " PM");
                         }
                         return hours;
                     }
@@ -271,10 +303,17 @@ ColumnLayout {
                                 text: modelData
                                 anchors.top: parent.top
                                 anchors.topMargin: -height / 2
-                                font { pointSize: Themes.text_xs }
+
+                                font {
+                                    pointSize: Themes.text_xs
+                                }
+
                             }
+
                         }
+
                     }
+
                 }
 
                 Row {
@@ -286,23 +325,21 @@ ColumnLayout {
 
                         MouseArea {
                             id: dayColumn
+
                             property int dayIndex: index
                             property var events: []
                             property var pendingEvents: []
+                            property int selectedEventIndex: -1
+                            property var selectedEventData: null
+                            property var pendingSelection: ({
+                                "dayIndex": -1,
+                                "startHour": 0,
+                                "endHour": 0
+                            })
 
                             signal taskDeleteRequested(int dayIndex, real startHour, real endHour, string title)
                             signal taskCreateRequested(int dayIndex, real startHour, real endHour, string title, string notes)
                             signal taskCreateRequestedMulti(int dayIndex, var ranges, string title, string notes)
-
-                            property int selectedEventIndex: -1
-                            property var selectedEventData: null
-                            property var pendingSelection: ({ dayIndex: -1, startHour: 0, endHour: 0 })
-
-                            Component.onCompleted: { flickable.dayColumns[dayIndex] = dayColumn }
-                            Component.onDestruction: {
-                                if (flickable.dayColumns[dayIndex] === dayColumn)
-                                    flickable.dayColumns[dayIndex] = null
-                            }
 
                             function removeEventAt(i) {
                                 if (i >= 0 && i < events.length) {
@@ -318,21 +355,32 @@ ColumnLayout {
                                 var h = Math.floor(hour);
                                 var minutes = Math.round((hour - h) * 60);
                                 var minuteStr = minutes < 10 ? "0" + minutes : minutes.toString();
-                                if (h === 0) return "12:" + minuteStr + " AM";
-                                else if (h < 12) return h + ":" + minuteStr + " AM";
-                                else if (h === 12) return "12:" + minuteStr + " PM";
-                                else return (h - 12) + ":" + minuteStr + " PM";
+                                if (h === 0)
+                                    return "12:" + minuteStr + " AM";
+                                else if (h < 12)
+                                    return h + ":" + minuteStr + " AM";
+                                else if (h === 12)
+                                    return "12:" + minuteStr + " PM";
+                                else
+                                    return (h - 12) + ":" + minuteStr + " PM";
                             }
 
                             function formatRange(startHour, endHour) {
                                 return formatTime12Hour(startHour) + " – " + formatTime12Hour(endHour);
                             }
 
+                            Component.onCompleted: {
+                                flickable.dayColumns[dayIndex] = dayColumn;
+                            }
+                            Component.onDestruction: {
+                                if (flickable.dayColumns[dayIndex] === dayColumn)
+                                    flickable.dayColumns[dayIndex] = null;
+
+                            }
                             width: parent.width / 7
                             height: parent.height
                             hoverEnabled: true
                             preventStealing: true
-
                             onPressed: function(mouse) {
                                 flickable.interactive = false;
                                 var clampedY = Math.max(0, Math.min(mouse.y, height));
@@ -344,7 +392,6 @@ ColumnLayout {
                                 eventCreator.endTime = eventCreator.startTime;
                                 eventCreator.visible = true;
                             }
-
                             onPositionChanged: function(mouse) {
                                 if (pressed) {
                                     var clampedY = Math.max(0, Math.min(mouse.y, height));
@@ -361,18 +408,16 @@ ColumnLayout {
                                     eventCreator.endTime = (maxY / height) * 24;
                                 }
                             }
-
                             onReleased: function(mouse) {
                                 flickable.interactive = true;
                                 if (eventCreator.height > 0) {
                                     var startTime = Math.max(0, Math.min(eventCreator.startTime, 24));
                                     var endTime = Math.max(0, Math.min(eventCreator.endTime, 24));
-
                                     if (flickable.collectingMore && flickable.activeTaskDialog) {
                                         flickable.activeTaskDialog.rangesModelRef.append({
-                                            dayIndex: dayIndex,
-                                            sHour: startTime,
-                                            eHour: endTime
+                                            "dayIndex": dayIndex,
+                                            "sHour": startTime,
+                                            "eHour": endTime
                                         });
                                         flickable.collectingMore = false;
                                         flickable.applyPending(flickable.activeTaskDialog.rangesModelRef);
@@ -380,49 +425,112 @@ ColumnLayout {
                                             flickable.activeTaskDialog.open();
                                         });
                                     } else {
-                                        pendingSelection = ({ dayIndex: dayIndex, startHour: startTime, endHour: endTime });
-                                        var pos = dayColumn.mapToItem(null, mouse.x, mouse.y);
-                                        createMenu.popup(pos.x, pos.y);
+                                        pendingSelection = ({
+                                            "dayIndex": dayIndex,
+                                            "startHour": startTime,
+                                            "endHour": endTime
+                                        });
+                                        // position popover anchor at cursor (in app coords)
+                                        var pos = dayColumn.mapToItem(app, mouse.x, mouse.y);
+                                        createAnchor.x = pos.x;
+                                        createAnchor.y = pos.y;
+                                        createPopover.parent = createAnchor;
+                                        createPopover.direction = "right";
+                                        createPopover.open();
                                     }
                                 }
                                 eventCreator.visible = false;
                             }
 
-                            Menu {
-                                id: createMenu
-                                MenuItem { text: "Add task…"; onTriggered: taskDialog.openWith(pendingSelection) }
-                                MenuItem { text: "Cancel" }
+                            // Anchors for popover positioning
+                            Item {
+                                id: createAnchor
+
+                                width: 1
+                                height: 1
                             }
 
-                            Menu {
-                                id: eventMenu
-                                property int targetIndex: -1
-                                property var targetData: null
-                                MenuItem {
-                                    text: "Edit task(s)…"
-                                    onTriggered: {
-                                        taskDialog.openForEditFromEvent(
-                                            eventMenu.targetData, dayIndex, eventMenu.targetIndex
-                                        );
-                                    }
-                                }
-                                MenuItem {
-                                    text: "Delete task(s)"
-                                    onTriggered: {
-                                        if (eventMenu.targetData && eventMenu.targetData.groupId) {
-                                            flickable.removeGroup(eventMenu.targetData.groupId);
-                                        } else {
-                                            dayColumn.removeEventAt(eventMenu.targetIndex);
+                            Item {
+                                id: eventAnchor
+
+                                width: 1
+                                height: 1
+                            }
+
+                            // ---------- CREATE POPOVER (Add task…) ----------
+                            Popover {
+                                id: createPopover
+
+                                width: 220
+                                height: implicitHeight
+                                modal: true
+                                focus: true
+                                direction: "right"
+
+                                contentItem: Column {
+                                    spacing: 4
+                                    padding: 6
+
+                                    // Use your dropdown item as a row inside the popover
+                                    DropDownItem {
+                                        buttonText: "Add task…"
+                                        onMenuItemClicked: {
+                                            createPopover.close();
+                                            taskDialog.openWith(pendingSelection);
                                         }
                                     }
+
+                                    DropDownItem {
+                                        buttonText: "Cancel"
+                                        onMenuItemClicked: createPopover.close()
+                                    }
+
                                 }
+
+                            }
+
+                            // ---------- EVENT CONTEXT POPOVER (Edit/Delete) ----------
+                            Popover {
+                                id: eventPopover
+
+                                property int targetIndex: -1
+                                property var targetData: null
+
+                                width: 220
+                                height: implicitHeight
+                                modal: true
+                                focus: true
+                                direction: "right"
+
+                                contentItem: Column {
+                                    spacing: 4
+                                    padding: 6
+
+                                    DropDownItem {
+                                        buttonText: "Edit task(s)…"
+                                        onMenuItemClicked: {
+                                            eventPopover.close();
+                                            taskDialog.openForEditFromEvent(eventPopover.targetData, dayIndex, eventPopover.targetIndex);
+                                        }
+                                    }
+
+                                    DropDownItem {
+                                        buttonText: "Delete task(s)"
+                                        onMenuItemClicked: {
+                                            eventPopover.close();
+                                            if (eventPopover.targetData && eventPopover.targetData.groupId)
+                                                flickable.removeGroup(eventPopover.targetData.groupId);
+                                            else
+                                                dayColumn.removeEventAt(eventPopover.targetIndex);
+                                        }
+                                    }
+
+                                }
+
                             }
 
                             Dialog {
                                 id: taskDialog
-                                modal: true
-                                title: taskDialog.editingMode ? "Edit Task" : "Add Task"
-                                standardButtons: Dialog.Ok | Dialog.Cancel
 
                                 property int dIndex: 0
                                 property real sHour: 0
@@ -430,25 +538,32 @@ ColumnLayout {
                                 property bool editingMode: false
                                 property string editingGroupId: ""
                                 property bool editingSingle: false
-                                property var editingSingleRef: ({ dayIndex: -1, index: -1 })
-
-                                ListModel { id: rangesModel }
+                                property var editingSingleRef: ({
+                                    "dayIndex": -1,
+                                    "index": -1
+                                })
                                 property alias rangesModelRef: rangesModel
 
                                 function openWith(sel) {
                                     editingMode = false;
                                     editingGroupId = "";
                                     editingSingle = false;
-                                    editingSingleRef = ({ dayIndex: -1, index: -1 });
-
+                                    editingSingleRef = ({
+                                        "dayIndex": -1,
+                                        "index": -1
+                                    });
                                     dIndex = sel.dayIndex;
                                     sHour = sel.startHour;
                                     eHour = sel.endHour;
-
                                     rangesModel.clear();
-                                    rangesModel.append({ dayIndex: dIndex, sHour: sHour, eHour: eHour });
+                                    rangesModel.append({
+                                        "dayIndex": dIndex,
+                                        "sHour": sHour,
+                                        "eHour": eHour
+                                    });
+                                    if (!titleField.text)
+                                        titleField.text = "";
 
-                                    if (!titleField.text) titleField.text = "";
                                     notesField.text = "";
                                     flickable.activeTaskDialog = taskDialog;
                                     flickable.pendingTitle = titleField.text;
@@ -460,26 +575,104 @@ ColumnLayout {
                                     editingMode = true;
                                     editingGroupId = ev.groupId || "";
                                     editingSingle = !ev.groupId;
-                                    editingSingleRef = ({ dayIndex: dayIdx, index: evIndex });
-
+                                    editingSingleRef = ({
+                                        "dayIndex": dayIdx,
+                                        "index": evIndex
+                                    });
                                     rangesModel.clear();
                                     if (ev.groupId) {
                                         var pack = flickable.collectGroup(ev.groupId);
                                         for (var i = 0; i < pack.ranges.length; i++) {
                                             var r = pack.ranges[i];
-                                            rangesModel.append({ dayIndex: r.dayIndex, sHour: r.startHour, eHour: r.endHour });
+                                            rangesModel.append({
+                                                "dayIndex": r.dayIndex,
+                                                "sHour": r.startHour,
+                                                "eHour": r.endHour
+                                            });
                                         }
                                         titleField.text = pack.title || ev.title || "";
                                     } else {
-                                        rangesModel.append({ dayIndex: dayIdx, sHour: ev.startTime, eHour: ev.endTime });
+                                        rangesModel.append({
+                                            "dayIndex": dayIdx,
+                                            "sHour": ev.startTime,
+                                            "eHour": ev.endTime
+                                        });
                                         titleField.text = ev.title || "";
                                     }
-
                                     notesField.text = "";
                                     flickable.activeTaskDialog = taskDialog;
                                     flickable.pendingTitle = titleField.text;
                                     open();
                                     flickable.applyPending(rangesModel);
+                                }
+
+                                modal: true
+                                title: taskDialog.editingMode ? "Edit Task" : "Add Task"
+                                standardButtons: Dialog.Ok | Dialog.Cancel
+                                onRejected: {
+                                    flickable.collectingMore = false;
+                                    flickable.activeTaskDialog = null;
+                                    flickable.clearAllPending();
+                                    flickable.pendingTitle = "";
+                                }
+                                onAccepted: {
+                                    var ranges = [];
+                                    for (var i = 0; i < rangesModel.count; i++) {
+                                        var r = rangesModel.get(i);
+                                        ranges.push({
+                                            "dayIndex": r.dayIndex,
+                                            "startHour": r.sHour,
+                                            "endHour": r.eHour
+                                        });
+                                    }
+                                    var taskName = (titleField.text && titleField.text.trim().length) ? titleField.text.trim() : "Untitled task";
+                                    var groupId;
+                                    if (editingMode && editingGroupId) {
+                                        groupId = editingGroupId;
+                                        flickable.removeGroup(editingGroupId);
+                                    } else if (editingMode && editingSingle) {
+                                        var ref = editingSingleRef;
+                                        if (ref.dayIndex >= 0 && ref.index >= 0 && flickable.dayColumns[ref.dayIndex])
+                                            flickable.dayColumns[ref.dayIndex].removeEventAt(ref.index);
+
+                                        groupId = "gid-" + Date.now() + "-" + Math.floor(Math.random() * 1e+06);
+                                    } else {
+                                        groupId = "gid-" + Date.now() + "-" + Math.floor(Math.random() * 1e+06);
+                                    }
+                                    for (var j = 0; j < ranges.length; j++) {
+                                        var rr = ranges[j];
+                                        var target = flickable.dayColumns[rr.dayIndex];
+                                        if (target) {
+                                            var ev = {
+                                                "title": taskName,
+                                                "startTime": rr.startHour,
+                                                "endTime": rr.endHour,
+                                                "groupId": groupId
+                                            };
+                                            target.events = target.events.concat([ev]);
+                                            target.taskCreateRequested(rr.dayIndex, rr.startHour, rr.endHour, ev.title, notesField.text);
+                                        }
+                                    }
+                                    if (ranges.length === 1) {
+                                        var rs = ranges[0];
+                                        dayColumn.taskCreateRequested(rs.dayIndex, rs.startHour, rs.endHour, taskName, notesField.text);
+                                    }
+                                    dayColumn.taskCreateRequestedMulti(dIndex, ranges, taskName, notesField.text);
+                                    editingMode = false;
+                                    editingGroupId = "";
+                                    editingSingle = false;
+                                    editingSingleRef = ({
+                                        "dayIndex": -1,
+                                        "index": -1
+                                    });
+                                    flickable.collectingMore = false;
+                                    flickable.activeTaskDialog = null;
+                                    flickable.clearAllPending();
+                                    flickable.pendingTitle = "";
+                                }
+
+                                ListModel {
+                                    id: rangesModel
                                 }
 
                                 contentItem: Column {
@@ -491,21 +684,25 @@ ColumnLayout {
 
                                         Repeater {
                                             model: rangesModel
+
                                             Row {
                                                 spacing: 8
+
                                                 Label {
+                                                    function fmt(h) {
+                                                        var hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+                                                        var ap = (hh >= 12) ? "PM" : "AM";
+                                                        var hh12 = ((hh % 12) === 0) ? 12 : (hh % 12);
+                                                        var mm2 = (mm < 10 ? "0" : "") + mm;
+                                                        return hh12 + ":" + mm2 + " " + ap;
+                                                    }
+
                                                     text: {
-                                                        function fmt(h) {
-                                                            var hh = Math.floor(h), mm = Math.round((h - hh) * 60);
-                                                            var ap = (hh >= 12) ? "PM" : "AM";
-                                                            var hh12 = ((hh % 12) === 0) ? 12 : (hh % 12);
-                                                            var mm2 = (mm < 10 ? "0" : "") + mm;
-                                                            return hh12 + ":" + mm2 + " " + ap;
-                                                        }
                                                         var wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][model.dayIndex];
                                                         wd + "  " + fmt(model.sHour) + " → " + fmt(model.eHour);
                                                     }
                                                 }
+
                                                 Button {
                                                     text: "Remove"
                                                     visible: rangesModel.count > 1
@@ -514,22 +711,30 @@ ColumnLayout {
                                                         flickable.applyPending(rangesModel);
                                                     }
                                                 }
+
                                             }
+
                                         }
 
                                         Button {
                                             id: addTimeBtn
+
                                             text: taskDialog.editingMode ? "Add another time (edit)" : "Add another time"
                                             flat: true
                                             visible: true
                                             enabled: true
                                             padding: 8
+                                            onClicked: {
+                                                flickable.collectingMore = true;
+                                                taskDialog.close();
+                                            }
+                                            implicitWidth: Math.max(160, contentItem.implicitWidth + 16)
+                                            implicitHeight: Math.max(32, contentItem.implicitHeight + 8)
+                                            Accessible.name: text
 
                                             contentItem: Label {
                                                 text: addTimeBtn.text
-                                                color: (Themes && Themes.text) ? Themes.text
-                                                       : (Qt.styleHints && Qt.styleHints.colorScheme === Qt.Dark
-                                                          ? "#FFFFFF" : "#000000")
+                                                color: (Themes && Themes.text) ? Themes.text : (Qt.styleHints && Qt.styleHints.colorScheme === Qt.Dark ? "#FFFFFF" : "#000000")
                                                 horizontalAlignment: Text.AlignHCenter
                                                 verticalAlignment: Text.AlignVCenter
                                                 elide: Text.ElideRight
@@ -545,91 +750,30 @@ ColumnLayout {
                                                 border.width: 1
                                             }
 
-                                            onClicked: {
-                                                flickable.collectingMore = true;
-                                                taskDialog.close();
-                                            }
-
-                                            implicitWidth: Math.max(160, contentItem.implicitWidth + 16)
-                                            implicitHeight: Math.max(32, contentItem.implicitHeight + 8)
-                                            Accessible.name: text
                                         }
+
                                     }
 
                                     TextField {
                                         id: titleField
+
                                         placeholderText: "Task name"
                                         onTextChanged: {
                                             flickable.pendingTitle = text;
                                             flickable.applyPending(rangesModel);
                                         }
                                     }
+
                                     TextArea {
                                         id: notesField
+
                                         placeholderText: "Notes (optional)"
                                         wrapMode: Text.Wrap
                                         implicitHeight: 80
                                     }
+
                                 }
 
-                                onRejected: {
-                                    flickable.collectingMore = false;
-                                    flickable.activeTaskDialog = null;
-                                    flickable.clearAllPending();
-                                    flickable.pendingTitle = "";
-                                }
-
-                                onAccepted: {
-                                    var ranges = [];
-                                    for (var i = 0; i < rangesModel.count; i++) {
-                                        var r = rangesModel.get(i);
-                                        ranges.push({ dayIndex: r.dayIndex, startHour: r.sHour, endHour: r.eHour });
-                                    }
-
-                                    var taskName = (titleField.text && titleField.text.trim().length)
-                                                   ? titleField.text.trim() : "Untitled task";
-
-                                    var groupId;
-                                    if (editingMode && editingGroupId) {
-                                        groupId = editingGroupId;
-                                        flickable.removeGroup(editingGroupId);
-                                    } else if (editingMode && editingSingle) {
-                                        var ref = editingSingleRef;
-                                        if (ref.dayIndex >= 0 && ref.index >= 0 && flickable.dayColumns[ref.dayIndex]) {
-                                            flickable.dayColumns[ref.dayIndex].removeEventAt(ref.index);
-                                        }
-                                        groupId = "gid-" + Date.now() + "-" + Math.floor(Math.random() * 1000000);
-                                    } else {
-                                        groupId = "gid-" + Date.now() + "-" + Math.floor(Math.random() * 1000000);
-                                    }
-
-                                    for (var j = 0; j < ranges.length; j++) {
-                                        var rr = ranges[j];
-                                        var target = flickable.dayColumns[rr.dayIndex];
-                                        if (target) {
-                                            var ev = {
-                                                title: taskName,
-                                                startTime: rr.startHour,
-                                                endTime: rr.endHour,
-                                                groupId: groupId
-                                            };
-                                            target.events = target.events.concat([ev]);
-                                            target.taskCreateRequested(rr.dayIndex, rr.startHour, rr.endHour, ev.title, notesField.text);
-                                        }
-                                    }
-
-                                    if (ranges.length === 1) {
-                                        var rs = ranges[0];
-                                        dayColumn.taskCreateRequested(rs.dayIndex, rs.startHour, rs.endHour, taskName, notesField.text);
-                                    }
-                                    dayColumn.taskCreateRequestedMulti(dIndex, ranges, taskName, notesField.text);
-
-                                    editingMode = false; editingGroupId = ""; editingSingle = false; editingSingleRef = ({ dayIndex: -1, index: -1 });
-                                    flickable.collectingMore = false;
-                                    flickable.activeTaskDialog = null;
-                                    flickable.clearAllPending();
-                                    flickable.pendingTitle = "";
-                                }
                             }
 
                             Column {
@@ -663,14 +807,19 @@ ColumnLayout {
                                             visible: dayIndex == 0
                                             anchors.right: parent.left
                                         }
+
                                     }
+
                                 }
+
                             }
 
                             Item {
                                 anchors.fill: parent
+
                                 Repeater {
                                     model: dayColumn.pendingEvents
+
                                     Rectangle {
                                         y: modelData.startTime * (dayColumn.height / 24)
                                         width: dayColumn.width - 12
@@ -693,8 +842,11 @@ ColumnLayout {
                                             width: parent.width - 8
                                             horizontalAlignment: Text.AlignHCenter
                                         }
+
                                     }
+
                                 }
+
                             }
 
                             Item {
@@ -715,6 +867,7 @@ ColumnLayout {
                                             anchors.fill: parent
                                             anchors.margins: 4
                                             spacing: 2
+
                                             Text {
                                                 text: modelData.title
                                                 font.bold: true
@@ -723,6 +876,7 @@ ColumnLayout {
                                                 elide: Text.ElideRight
                                                 width: parent.width
                                             }
+
                                             Text {
                                                 text: dayColumn.formatRange(modelData.startTime, modelData.endTime)
                                                 font.pointSize: Themes.text_xs
@@ -731,6 +885,7 @@ ColumnLayout {
                                                 width: parent.width
                                                 elide: Text.ElideRight
                                             }
+
                                         }
 
                                         MouseArea {
@@ -742,10 +897,14 @@ ColumnLayout {
                                                 if (mouse.button === Qt.RightButton) {
                                                     dayColumn.selectedEventIndex = index;
                                                     dayColumn.selectedEventData = modelData;
-                                                    var g = dayColumn.mapToItem(null, mouse.x, mouse.y);
-                                                    eventMenu.targetIndex = index;
-                                                    eventMenu.targetData = modelData;
-                                                    eventMenu.popup(g.x, g.y);
+                                                    var g = dayColumn.mapToItem(app, mouse.x, mouse.y);
+                                                    eventAnchor.x = g.x;
+                                                    eventAnchor.y = g.y;
+                                                    eventPopover.parent = eventAnchor;
+                                                    eventPopover.targetIndex = index;
+                                                    eventPopover.targetData = modelData;
+                                                    eventPopover.direction = "right";
+                                                    eventPopover.open();
                                                 } else {
                                                     console.log("Event clicked:", modelData.title);
                                                 }
@@ -753,14 +912,21 @@ ColumnLayout {
                                             onPressAndHold: function(mouse) {
                                                 dayColumn.selectedEventIndex = index;
                                                 dayColumn.selectedEventData = modelData;
-                                                var g = dayColumn.mapToItem(null, mouse.x, mouse.y);
-                                                eventMenu.targetIndex = index;
-                                                eventMenu.targetData = modelData;
-                                                eventMenu.popup(g.x, g.y);
+                                                var g = dayColumn.mapToItem(app, mouse.x, mouse.y);
+                                                eventAnchor.x = g.x;
+                                                eventAnchor.y = g.y;
+                                                eventPopover.parent = eventAnchor;
+                                                eventPopover.targetIndex = index;
+                                                eventPopover.targetData = modelData;
+                                                eventPopover.direction = "right";
+                                                eventPopover.open();
                                             }
                                         }
+
                                     }
+
                                 }
+
                             }
 
                             Rectangle {
@@ -777,7 +943,11 @@ ColumnLayout {
                                 CustomText {
                                     anchors.centerIn: parent
                                     text: formatTime12Hour(eventCreator.startTime) + " - " + formatTime12Hour(eventCreator.endTime)
-                                    font { pointSize: Themes.text_xs }
+
+                                    font {
+                                        pointSize: Themes.text_xs
+                                    }
+
                                 }
 
                                 Behavior on height {
@@ -785,7 +955,9 @@ ColumnLayout {
                                         duration: Themes.duration_75
                                         easing.type: Easing.OutQuad
                                     }
+
                                 }
+
                             }
 
                             Rectangle {
@@ -808,7 +980,9 @@ ColumnLayout {
                                     interval: 60000
                                     running: true
                                     repeat: true
-                                    onTriggered: { parent.currentTime = new Date(); }
+                                    onTriggered: {
+                                        parent.currentTime = new Date();
+                                    }
                                 }
 
                                 Rectangle {
@@ -825,12 +999,21 @@ ColumnLayout {
                                         duration: 200
                                         easing.type: Easing.InOutQuad
                                     }
+
                                 }
+
                             }
+
                         }
+
                     }
+
                 }
+
             }
+
         }
+
     }
+
 }
