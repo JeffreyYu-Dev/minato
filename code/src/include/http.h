@@ -1,41 +1,47 @@
+// HTTP.h
 #ifndef HTTP_H
 #define HTTP_H
-#include <QNetworkAccessManager>
-#include <QObject>
-#include <QString>
 
-QVariantMap jsonToMap(const QByteArray &json);
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QObject>
+#include <QVariantMap>
 
 class HTTP : public QObject {
   Q_OBJECT
+
 public:
+  explicit HTTP();
   static HTTP &getInstance() {
     static HTTP instance;
     return instance;
   }
 
   void GET(const QString &url, const QVariantMap &headers = QVariantMap());
-
   void POST(const QString &url, const QByteArray &data,
             const QVariantMap &headers = QVariantMap());
+  void DELETE(const QString &url, const QVariantMap &headers = QVariantMap());
+  void PATCH(const QString &url, const QByteArray &data,
+             const QVariantMap &headers = QVariantMap());
 
-  void PATCH();
+signals:
+  // Success signals - now include status code
+  void getRequestFinished(const QVariantMap &data, int statusCode);
+  void postRequestFinished(const QVariantMap &data, int statusCode);
+  void deleteRequestFinished(const QVariantMap &data, int statusCode);
+  void patchRequestFinished(const QVariantMap &data, int statusCode);
 
-  void DELETE(const QString &url, const QByteArray &data);
-
-private:
-  explicit HTTP();
-  ~HTTP() = default;
-  HTTP(HTTP const &) = delete;
-  void operator=(HTTP const &) = delete;
+  // Error signals - now include status code
+  void getRequestError(const QVariantMap &error, int statusCode);
+  void postRequestError(const QVariantMap &error, int statusCode);
+  void deleteRequestError(const QVariantMap &error, int statusCode);
+  void patchRequestError(const QVariantMap &error, int statusCode);
 
 private:
   QNetworkAccessManager *networkManager;
-
-signals:
-  void getRequestFinished(const QVariantMap &response);
-  void postRequestFinished(const QVariantMap &response);
-  void deleteRequestFinished(const QVariantMap &response);
 };
 
 #endif

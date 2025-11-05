@@ -11,7 +11,7 @@ void CalendarController::getCalendar(QString calendarId) {
   QVariantMap headers;
   headers["Authorization"] = "Bearer " + auth.getTokenFromCache();
 
-  QString url = "http://localhost:3000/api/calender?calendarId=" + calendarId;
+  QString url = "http://localhost:3000/api/calendar?calendarId=" + calendarId;
 
   HTTP::getInstance().GET(url, headers);
 
@@ -32,7 +32,8 @@ void CalendarController::createCategory(QString calendarId, QString name,
   QVariantMap headers;
   headers["Authorization"] = "Bearer " + auth.getTokenFromCache();
 
-  QString url = "http://localhost:3000/api/calender?calendarid=" + calendarId;
+  QString url =
+      "http://localhost:3000/api/calendar/category?calendarId=" + calendarId;
 
   HTTP::getInstance().POST(url, data, headers);
 
