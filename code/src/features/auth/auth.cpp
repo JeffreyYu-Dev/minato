@@ -143,5 +143,6 @@ void Auth::autoLogin() {
 
   //   need to check if the refresh token is valid after 30 days
 }
+
 // to get a new token using refresh token
 void Auth::token() {}

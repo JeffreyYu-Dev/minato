@@ -19,6 +19,12 @@ class CalendarController : public QObject {
 public:
   CalendarController();
   void getCalendar(QString calendarId);
+
+  Q_INVOKABLE void createCategory(QString calendarId, QString name,
+                                  QString colour);
+
+signals:
+  void createCategorySuccess(bool success);
 };
 
 #endif

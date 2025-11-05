@@ -5,7 +5,7 @@ import components 1.0
 import themes 1.0
 
 ColumnLayout {
-    id: app
+    id: week
 
     spacing: 0
 
@@ -259,7 +259,7 @@ ColumnLayout {
                 flickable.taskDeleteGroupRequested(groupId);
             }
 
-            contentHeight: Themes.h_10 * 24
+            contentHeight: Math.max(Themes.h_12 * 24, scrollView.height / 24)
             contentWidth: parent.width
             boundsBehavior: Flickable.StopAtBounds
 
@@ -294,7 +294,7 @@ ColumnLayout {
 
                         Item {
                             width: parent.width
-                            height: Themes.h_10
+                            height: Math.max(Themes.h_12, scrollView.height / 24)
 
                             CustomText {
                                 color: modelData === "12 AM" ? "transparent" : Themes.text
@@ -430,8 +430,8 @@ ColumnLayout {
                                             "startHour": startTime,
                                             "endHour": endTime
                                         });
-                                        // position popover anchor at cursor (in app coords)
-                                        var pos = dayColumn.mapToItem(app, mouse.x, mouse.y);
+                                        // position popover anchor at cursor (in week coords)
+                                        var pos = dayColumn.mapToItem(week, mouse.x, mouse.y);
                                         createAnchor.x = pos.x;
                                         createAnchor.y = pos.y;
                                         createPopover.parent = createAnchor;
@@ -776,6 +776,7 @@ ColumnLayout {
 
                             }
 
+                            // grid
                             Column {
                                 anchors.fill: parent
 
@@ -784,7 +785,7 @@ ColumnLayout {
 
                                     Item {
                                         width: parent.width
-                                        height: Themes.h_10
+                                        height: Math.max(Themes.h_12, scrollView.height / 24)
 
                                         Rectangle {
                                             width: 1
@@ -897,7 +898,7 @@ ColumnLayout {
                                                 if (mouse.button === Qt.RightButton) {
                                                     dayColumn.selectedEventIndex = index;
                                                     dayColumn.selectedEventData = modelData;
-                                                    var g = dayColumn.mapToItem(app, mouse.x, mouse.y);
+                                                    var g = dayColumn.mapToItem(week, mouse.x, mouse.y);
                                                     eventAnchor.x = g.x;
                                                     eventAnchor.y = g.y;
                                                     eventPopover.parent = eventAnchor;
@@ -912,7 +913,7 @@ ColumnLayout {
                                             onPressAndHold: function(mouse) {
                                                 dayColumn.selectedEventIndex = index;
                                                 dayColumn.selectedEventData = modelData;
-                                                var g = dayColumn.mapToItem(app, mouse.x, mouse.y);
+                                                var g = dayColumn.mapToItem(week, mouse.x, mouse.y);
                                                 eventAnchor.x = g.x;
                                                 eventAnchor.y = g.y;
                                                 eventPopover.parent = eventAnchor;
@@ -960,9 +961,10 @@ ColumnLayout {
 
                             }
 
+                            // time arm
                             Rectangle {
                                 property date currentTime: new Date()
-                                property real hourHeight: Themes.h_10
+                                property real hourHeight: Math.max(Themes.h_12, scrollView.height / 24)
 
                                 visible: weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index]
                                 width: dayColumn.width

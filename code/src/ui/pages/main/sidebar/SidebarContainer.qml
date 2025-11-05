@@ -34,6 +34,7 @@ Column {
                 onClicked: {
                     // windowManager.push(profilePage);
                     console.log("Avatar clicked");
+                    auth.logout();
                 }
             }
 

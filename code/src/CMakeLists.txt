@@ -49,6 +49,7 @@ qt_add_resources(appMinato "resources"
         ui/assets/icons/triangle-alert.svg
         ui/assets/icons/upload.svg
         ui/assets/icons/plus.svg
+        ui/assets/icons/trash.svg
 )
 
 add_subdirectory(ui/components/)

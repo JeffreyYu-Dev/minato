@@ -3,6 +3,9 @@ import QtQuick.Controls
 import themes 1.0
 
 Button {
+    readonly property var variants: {
+    }
+
     text: ""
     palette.buttonText: Themes.text
 
@@ -10,11 +13,10 @@ Button {
         pointSize: Themes.text_sm
         family: Themes.defaultFont
     }
-    
-    icon{
+
+    icon {
         width: Themes.w_4
         height: Themes.h_4
-
     }
 
     background: Rectangle {

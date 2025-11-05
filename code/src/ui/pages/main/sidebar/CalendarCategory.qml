@@ -7,21 +7,80 @@ import themes 1.0
 Item {
     property string name: ""
     property bool toggled: false
-    property color categoryColour: getCategoryColour()
-
-    function getCategoryColour() {
-        return Themes.getRandomColourFromPalette();
-    }
+    // HAS TO BE STRING if data type color defaults null or "" to black
+    property string colour
 
     function toggleCategory() {
         toggled = !toggled;
     }
 
+    Component.onCompleted: {
+        if (colour == "")
+            colour = Themes.getRandomColourFromPalette();
+
+    }
     width: parent.width
-    height: text.implicitHeight + Themes.p_1 * 2
+    height: text.implicitHeight
+
+    Rectangle {
+        id: background
+
+        anchors.fill: parent
+        color: hoverHandler.hovered ? Qt.rgba(Themes.surface0.r, Themes.surface0.g, Themes.surface0.b, 0.3) : "transparent"
+        radius: Themes.rounded_sm
+
+        HoverHandler {
+            id: hoverHandler
+        }
+
+    }
+
+    DropDown {
+        id: categoryMenu
+
+        offset: Themes.m_2
+
+        Column {
+            width: parent.width
+
+            CustomText {
+                text: name
+                color: colour
+                padding: Themes.p_1
+                leftPadding: Themes.p_2
+                rightPadding: Themes.p_2
+
+                font {
+                    pointSize: Themes.base
+                }
+
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: Themes.surface0
+            }
+
+        }
+
+        DropDownItem {
+            buttonText: "Rename"
+        }
+
+        DropDownItem {
+            buttonText: "Change Colour"
+        }
+
+        DropDownItem {
+            buttonText: "Delete"
+        }
+
+    }
 
     RowLayout {
         anchors.fill: parent
+        anchors.rightMargin: Themes.m_1
 
         CustomText {
             id: text
@@ -41,16 +100,20 @@ Item {
             width: Themes.w_2
             height: Themes.w_2
             radius: Themes.rounded_full
-            color: categoryColour
+            color: colour
         }
 
     }
 
     MouseArea {
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
         anchors.fill: parent
-        onClicked: {
-            parent.toggleCategory();
+        onPressed: (mouse) => {
+            if (mouse.button === Qt.RightButton)
+                categoryMenu.open();
+            else
+                parent.toggleCategory();
         }
     }
 
