@@ -37,10 +37,12 @@ void CalendarController::createCategory(QString calendarId, QString name,
 
   HTTP::getInstance().POST(url, data, headers);
 
-  connect(&HTTP::getInstance(), &HTTP::getRequestFinished, this,
-          [this](const QVariantMap &response) {
-            if (response.value("success").toBool() == false) {
-              emit createCategorySuccess(response.value("success").toBool());
-            }
-          });
+  connect(
+      &HTTP::getInstance(), &HTTP::getRequestFinished, this,
+      [this](const QVariantMap &response) {
+        if (response.value("success").toBool() == false) {
+          emit createCategorySuccess(response.value("success").toBool());
+        }
+      },
+      Qt::AutoConnection);
 }
