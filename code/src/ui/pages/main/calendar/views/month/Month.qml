@@ -1,4 +1,5 @@
-import QtQuick
+
+Bimport QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import components 1.0
