@@ -7,6 +7,10 @@ import themes 1.0
 ColumnLayout {
     id: week
 
+    property var displayedDate: new Date()
+
+    signal monthClicked(var date)
+
     spacing: 0
 
     anchors {
@@ -28,6 +32,15 @@ ColumnLayout {
         Item {
             Layout.preferredWidth: Themes.w_12
             Layout.fillHeight: true
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {
+                    // Pass the current date from the week view
+                    week.monthClicked(weekDayHeader.currentDate);
+                }
+                cursorShape: Qt.PointingHandCursor
+            }
 
             CustomText {
                 text: header.getMonth(weekDayHeader.currentDate.getMonth())

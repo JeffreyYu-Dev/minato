@@ -16,8 +16,5 @@ qt_add_qml_module(pages
         main/sidebar/SidebarCalendar.qml
         main/sidebar/CalendarCategory.qml
         main/calendar/views/month/Month.qml
-
-
-
-
+        main/calendar/views/year/Year.qml
 )

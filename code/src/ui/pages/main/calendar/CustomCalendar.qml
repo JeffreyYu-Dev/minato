@@ -2,28 +2,59 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import components 1.0
+import pages 1.0
 import themes 1.0
 
 Item {
-    // ColumnLayout {
-    //     anchors.fill: parent
-    //     Loader {
-    //         Layout.fillWidth: true
-    //         sourceComponent: dayOfWeek
-    //     }
-    //     Loader {
-    //         Layout.fillWidth: true
-    //         Layout.fillHeight: true
-    //         sourceComponent: weekView
-    //     }
-    // }
+    id: calendarContainer
+
+    property string currentView: "week" // "week", "month", or "year"
+    property var displayedDate: new Date()
 
     anchors.fill: parent
 
-   Week {
-     }
-    // Month{
+    Week {
+        id: weekView
 
-    // }
+        visible: calendarContainer.currentView === "week"
+        anchors.fill: parent
+        onMonthClicked: {
+            calendarContainer.currentView = "month";
+            calendarContainer.displayedDate = weekView.displayedDate;
+        }
+    }
+
+    Month {
+        id: monthView
+
+        visible: calendarContainer.currentView === "month"
+        anchors.fill: parent
+        displayedDate: calendarContainer.displayedDate
+        onWeekClicked: function(date) {
+            calendarContainer.currentView = "week";
+            if (date)
+                calendarContainer.displayedDate = date;
+            else
+                calendarContainer.displayedDate = monthView.displayedDate;
+        }
+        onYearClicked: function(year) {
+            var newDate = new Date(year, 0, 1); // Set to January 1st of the clicked year
+            calendarContainer.displayedDate = newDate;
+            calendarContainer.currentView = "year";
+        }
+    }
+
+    Year {
+        id: yearView
+
+        visible: calendarContainer.currentView === "year"
+        anchors.fill: parent
+        displayedDate: calendarContainer.displayedDate
+        onMonthClicked: function(monthIndex, year) {
+            var newDate = new Date(year, monthIndex, 1);
+            calendarContainer.displayedDate = newDate;
+            calendarContainer.currentView = "month";
+        }
+    }
 
 }
