@@ -32,9 +32,7 @@ Column {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    // windowManager.push(profilePage);
-                    console.log("Avatar clicked");
-                    auth.logout();
+                    windowManager.push(profilePage);
                 }
             }
 

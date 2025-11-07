@@ -59,4 +59,12 @@ Window {
 
     }
 
+    Component {
+        id: profilePage
+
+        Profile {
+        }
+
+    }
+
 }

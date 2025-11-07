@@ -7,7 +7,7 @@ import themes 1.0
 Popup {
     id: root
 
-    property int offset: 10
+    property int offset: 0
     property string direction: "right" // desired default: "right", "left", "top", "bottom"
 
     // Utility to clamp a value

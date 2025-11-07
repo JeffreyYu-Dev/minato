@@ -358,7 +358,7 @@ ColumnLayout {
 
                                 width: parent.width
                                 visible: false
-                                color: Qt.rgba(Themes.lavender.r, Themes.lavender.g, Themes.lavender.b, 0.3)
+                                color: Themes.lavender
                                 radius: Themes.rounded_sm
 
                                 CustomText {
@@ -377,52 +377,139 @@ ColumnLayout {
                                     onClosed: {
                                     }
 
-                                    Row {
-                                        Rectangle {
-                                            width: 150
-                                            height: 200
-                                            color: "transparent"
-                                            radius: Themes.rounded_sm
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        spacing: Themes.m_4
 
-                                            border {
-                                                width: 1
-                                                color: Themes.surface0
-                                            }
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: Themes.m_2
 
-                                            ListView {
-                                                anchors.fill: parent
+                                            // task naming
+                                            Column {
+                                                Layout.fillWidth: true
+                                                spacing: Themes.m_2
 
-                                                model: ListModel {
-                                                    ListElement {
-                                                        name: "hi"
+                                                Label {
+                                                    width: parent.width
+                                                    text: qsTr("Task/Event")
+                                                    font.family: Themes.defaultFont
+                                                    font.pointSize: Themes.text_base
+                                                    color: Themes.text
+                                                    font.weight: Themes.font_bold
+                                                }
+
+                                                TextField {
+                                                    width: parent.width
+                                                    placeholderText: qsTr("Assignment 1")
+                                                    font.family: Themes.defaultFont
+                                                    font.pointSize: Themes.text_base
+                                                    color: Themes.lavender
+                                                    padding: Themes.p_2
+                                                    placeholderTextColor: Themes.subtext0
+                                                    onTextEdited: (text) => {
+                                                    }
+
+                                                    background: Rectangle {
+                                                        radius: Themes.rounded_sm
+                                                        border.color: Themes.surface0
+                                                        color: "transparent"
                                                     }
 
                                                 }
 
-                                                delegate: RowLayout {
-                                                    required property string name
+                                            }
 
-                                                    width: parent.width
+                                            // description
+                                            TextArea {
+                                                wrapMode: Text.WordWrap
+                                                Layout.fillWidth: true
+                                                Layout.fillHeight: true
+                                                placeholderText: qsTr("Notes(optional)")
+                                                font.family: Themes.defaultFont
+                                                font.pointSize: Themes.text_base
+                                                color: Themes.lavender
+                                                padding: Themes.p_2
+                                                placeholderTextColor: Themes.subtext0
+                                                onTextEdited: (text) => {
+                                                }
 
-                                                    CustomText {
-                                                        text: name
-                                                    }
+                                                background: Rectangle {
+                                                    radius: Themes.rounded_sm
+                                                    border.color: Themes.surface0
+                                                    color: "transparent"
+                                                }
 
-                                                    Item {
-                                                        Layout.fillWidth: true
-                                                    }
+                                            }
 
-                                                    CustomText {
-                                                        text: "trash"
-                                                    }
+                                            RowLayout {
+                                                Item {
+                                                    Layout.fillWidth: true
+                                                }
 
+                                                CustomButton {
+                                                    text: "Save"
                                                 }
 
                                             }
 
                                         }
 
-                                        Column {
+                                        ColumnLayout {
+                                            Rectangle {
+                                                Layout.preferredWidth: 150
+                                                Layout.preferredHeight: 200
+                                                color: "transparent"
+                                                radius: Themes.rounded_sm
+
+                                                border {
+                                                    width: 1
+                                                    color: Themes.surface0
+                                                }
+
+                                                ListView {
+                                                    anchors.fill: parent
+
+                                                    model: ListModel {
+                                                        ListElement {
+                                                            name: "hi"
+                                                        }
+
+                                                    }
+
+                                                    delegate: Rectangle {
+                                                        required property string name
+
+                                                        width: parent.width
+
+                                                        RowLayout {
+                                                            width: parent.width
+
+                                                            CustomText {
+                                                                text: name
+                                                            }
+
+                                                            Item {
+                                                                Layout.fillWidth: true
+                                                            }
+
+                                                            CustomText {
+                                                                text: "trash"
+                                                            }
+
+                                                        }
+
+                                                    }
+
+                                                }
+
+                                            }
+
+                                            CustomButton {
+                                                Layout.fillWidth: true
+                                                text: "+"
+                                            }
+
                                         }
 
                                     }
