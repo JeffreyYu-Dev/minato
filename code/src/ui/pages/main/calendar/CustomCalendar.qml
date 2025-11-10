@@ -8,7 +8,7 @@ import themes 1.0
 Item {
     id: calendarContainer
 
-    property string currentView: "week" // "week", "month", or "year"
+    property string currentView: "week" // "week", "month", "year", or "day"
     property var displayedDate: new Date()
 
     anchors.fill: parent
@@ -27,6 +27,44 @@ Item {
             } else {
                 calendarContainer.displayedDate = weekView.displayedDate;
                 monthView.displayedDate = weekView.displayedDate;
+            }
+        }
+        onDayClicked: function(date) {
+            calendarContainer.currentView = "day";
+            if (date) {
+                calendarContainer.displayedDate = date;
+                dayView.displayedDate = date;
+            } else {
+                calendarContainer.displayedDate = weekView.displayedDate;
+                dayView.displayedDate = weekView.displayedDate;
+            }
+        }
+    }
+
+    Day {
+        id: dayView
+
+        visible: calendarContainer.currentView === "day"
+        anchors.fill: parent
+        displayedDate: calendarContainer.displayedDate
+        onWeekClicked: function(date) {
+            calendarContainer.currentView = "week";
+            if (date) {
+                calendarContainer.displayedDate = date;
+                weekView.displayedDate = date;
+            } else {
+                calendarContainer.displayedDate = dayView.displayedDate;
+                weekView.displayedDate = dayView.displayedDate;
+            }
+        }
+        onMonthClicked: function(date) {
+            calendarContainer.currentView = "month";
+            if (date) {
+                calendarContainer.displayedDate = date;
+                monthView.displayedDate = date;
+            } else {
+                calendarContainer.displayedDate = dayView.displayedDate;
+                monthView.displayedDate = dayView.displayedDate;
             }
         }
     }
@@ -62,13 +100,9 @@ Item {
         anchors.fill: parent
         displayedDate: calendarContainer.displayedDate
         onMonthClicked: function(monthIndex, year) {
-            // Create a completely new Date object and assign it
             var newDate = new Date(year, monthIndex, 1);
-            // Force a new date by creating a new object
             calendarContainer.displayedDate = newDate;
-            // Force update the month view's displayedDate immediately
             monthView.displayedDate = newDate;
-            // Switch view after a small delay to ensure date is processed
             calendarContainer.currentView = "month";
         }
     }

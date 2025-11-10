@@ -10,6 +10,7 @@ ColumnLayout {
     property var displayedDate: new Date()
 
     signal monthClicked(var date)
+    signal dayClicked(var date)
 
     spacing: 0
 
@@ -128,6 +129,8 @@ ColumnLayout {
         property var currentDate: week.displayedDate
         property var weekDayNumbers: getWeekDayNumbers(currentDate)
         property var weekDates: getWeekDates(currentDate)
+        // Get today's date for comparison
+        property var today: new Date()
 
         function getWeekStart(date) {
             var d = new Date(date);
@@ -173,9 +176,21 @@ ColumnLayout {
 
             Item {
                 property var dayDate: weekDayHeader.weekDates[index]
+                property bool isToday: {
+                    var today = weekDayHeader.today;
+                    return dayDate.getDate() === today.getDate() && dayDate.getMonth() === today.getMonth() && dayDate.getFullYear() === today.getFullYear();
+                }
 
                 width: (parent.width - Themes.w_12) / 7
                 height: day.implicitHeight + Themes.h_2
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        week.dayClicked(dayDate);
+                    }
+                    cursorShape: Qt.PointingHandCursor
+                }
 
                 Rectangle {
                     width: 1
@@ -200,7 +215,7 @@ ColumnLayout {
                         width: parent.width
                         text: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][index]
                         horizontalAlignment: Text.AlignHCenter
-                        color: weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index] && weekDayHeader.currentDate.getMonth() === dayDate.getMonth() && weekDayHeader.currentDate.getFullYear() === dayDate.getFullYear() ? Themes.lavender : Themes.subtext0
+                        color: isToday ? Themes.lavender : Themes.subtext0
 
                         font {
                             pointSize: Themes.text_sm
@@ -219,7 +234,7 @@ ColumnLayout {
                             return dayNum;
                         }
                         horizontalAlignment: Text.AlignHCenter
-                        color: weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index] && weekDayHeader.currentDate.getMonth() === dayDate.getMonth() && weekDayHeader.currentDate.getFullYear() === dayDate.getFullYear() ? Themes.lavender : Themes.subtext0
+                        color: isToday ? Themes.lavender : Themes.subtext0
 
                         font {
                             bold: true
@@ -229,10 +244,7 @@ ColumnLayout {
                             anchors.centerIn: parent
                             width: Themes.w_6 + Themes.w_1
                             height: Themes.h_6 + Themes.h_1
-                            color: {
-                                var isToday = weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index] && weekDayHeader.currentDate.getMonth() === dayDate.getMonth() && weekDayHeader.currentDate.getFullYear() === dayDate.getFullYear();
-                                return isToday ? Qt.rgba(Themes.lavender.r, Themes.lavender.g, Themes.lavender.b, 0.3) : "transparent";
-                            }
+                            color: isToday ? Qt.rgba(Themes.lavender.r, Themes.lavender.g, Themes.lavender.b, 0.3) : "transparent"
                             radius: Themes.rounded_full
                         }
 
@@ -330,6 +342,16 @@ ColumnLayout {
 
                             property int dayIndex: index
                             property var events: []
+                            property var dayDate: weekDayHeader.weekDates[index]
+                            property bool isToday: {
+                                var today = new Date();
+                                return dayDate.getDate() === today.getDate() && dayDate.getMonth() === today.getMonth() && dayDate.getFullYear() === today.getFullYear();
+                            }
+                            // Check if event should be visible for this day
+                            property bool shouldShowEvent: {
+                                // Only show events for today in the current week
+                                return isToday;
+                            }
 
                             function formatTime12Hour(hour) {
                                 var h = Math.floor(hour);
