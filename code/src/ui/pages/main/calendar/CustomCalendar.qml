@@ -21,10 +21,13 @@ Item {
         displayedDate: calendarContainer.displayedDate
         onMonthClicked: function(date) {
             calendarContainer.currentView = "month";
-            if (date)
+            if (date) {
                 calendarContainer.displayedDate = date;
-            else
+                monthView.displayedDate = date;
+            } else {
                 calendarContainer.displayedDate = weekView.displayedDate;
+                monthView.displayedDate = weekView.displayedDate;
+            }
         }
     }
 
@@ -36,16 +39,17 @@ Item {
         displayedDate: calendarContainer.displayedDate
         onWeekClicked: function(date) {
             calendarContainer.currentView = "week";
-            if (date)
+            if (date) {
                 calendarContainer.displayedDate = date;
-            else
+                weekView.displayedDate = date;
+            } else {
                 calendarContainer.displayedDate = monthView.displayedDate;
+                weekView.displayedDate = monthView.displayedDate;
+            }
         }
         onYearClicked: function(year) {
-            // Create a new Date object with the clicked year
             var newDate = new Date(year, 0, 1);
             calendarContainer.displayedDate = newDate;
-            // Force update the year view's displayedDate immediately
             yearView.displayedDate = newDate;
             calendarContainer.currentView = "year";
         }

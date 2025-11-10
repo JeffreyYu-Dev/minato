@@ -27,144 +27,213 @@ ColumnLayout {
             return months[month];
         }
 
-        Layout.fillWidth: true
+        function previousWeek() {
+            var newDate = new Date(week.displayedDate);
+            newDate.setDate(newDate.getDate() - 7);
+            week.displayedDate = newDate;
+        }
 
+        function nextWeek() {
+            var newDate = new Date(week.displayedDate);
+            newDate.setDate(newDate.getDate() + 7);
+            week.displayedDate = newDate;
+        }
+
+        Layout.fillWidth: true
+        spacing: 0
+
+        // Spacer to align with hour labels column below
         Item {
             Layout.preferredWidth: Themes.w_12
             Layout.fillHeight: true
+        }
+
+        // Centered month navigation
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.preferredHeight: Themes.h_12
+            Layout.alignment: Qt.AlignHCenter
+
+            CustomButton {
+                text: "‹"
+                Layout.preferredWidth: Themes.w_12
+                Layout.preferredHeight: Themes.h_12
+                onClicked: header.previousWeek()
+
+                background: Rectangle {
+                    color: parent.hovered ? Themes.surface1 : Themes.surface0
+                    radius: Themes.rounded_sm
+                }
+
+            }
 
             MouseArea {
-                anchors.fill: parent
+                Layout.fillWidth: true
+                Layout.preferredHeight: Themes.h_12
                 onClicked: {
-                    // Pass the current date from the week view
                     week.monthClicked(weekDayHeader.currentDate);
                 }
                 cursorShape: Qt.PointingHandCursor
-            }
 
-            CustomText {
-                text: header.getMonth(weekDayHeader.currentDate.getMonth())
-                color: Themes.lavender
-
-                anchors {
-                    top: parent.top
-                    topMargin: Themes.m_2
-                    horizontalCenter: parent.horizontalCenter
-                }
-
-                font {
-                    pointSize: Themes.text_sm
-                    bold: true
-                }
-
-                Rectangle {
+                CustomText {
+                    text: header.getMonth(weekDayHeader.currentDate.getMonth()) + " " + weekDayHeader.currentDate.getFullYear()
+                    color: Themes.lavender
                     anchors.centerIn: parent
-                    width: Themes.w_6 + Themes.w_1
-                    height: Themes.h_6 + Themes.h_1
-                    color: Qt.rgba(Themes.lavender.r, Themes.lavender.g, Themes.lavender.b, 0.3)
-                    radius: Themes.rounded_full
+                    horizontalAlignment: Text.AlignHCenter
+
+                    font {
+                        pointSize: Themes.text_base
+                        bold: true
+                    }
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: parent.width + Themes.w_2
+                        height: Themes.h_6 + Themes.h_1
+                        color: Qt.rgba(Themes.lavender.r, Themes.lavender.g, Themes.lavender.b, 0.3)
+                        radius: Themes.rounded_full
+                    }
+
                 }
 
             }
 
-            CustomText {
-                text: "GMT-04"
+            CustomButton {
+                text: "›"
+                Layout.preferredWidth: Themes.w_12
+                Layout.preferredHeight: Themes.h_12
+                onClicked: header.nextWeek()
 
-                anchors {
-                    bottom: parent.bottom
-                    horizontalCenter: parent.horizontalCenter
-                }
-
-                font {
-                    pointSize: Themes.text_xs
+                background: Rectangle {
+                    color: parent.hovered ? Themes.surface1 : Themes.surface0
+                    radius: Themes.rounded_sm
                 }
 
             }
 
         }
 
-        Row {
-            id: weekDayHeader
+        // Spacer to align with next button area (or remove if not needed)
+        Item {
+            Layout.preferredWidth: Themes.w_12
+            Layout.fillHeight: true
+        }
 
-            property var currentDate: new Date()
-            property var weekDayNumbers: getWeekDayNumbers(currentDate)
+    }
 
-            function getWeekStart(date) {
-                var d = new Date(date);
-                var day = d.getDay();
-                d.setDate(d.getDate() - day);
-                return d;
+    // Weekday header row - directly above day columns
+    Row {
+        id: weekDayHeader
+
+        property var currentDate: week.displayedDate
+        property var weekDayNumbers: getWeekDayNumbers(currentDate)
+        property var weekDates: getWeekDates(currentDate)
+
+        function getWeekStart(date) {
+            var d = new Date(date);
+            var day = d.getDay();
+            d.setDate(d.getDate() - day);
+            return d;
+        }
+
+        function getWeekDayNumbers(date) {
+            var weekStart = getWeekStart(date);
+            var numbers = [];
+            for (var i = 0; i < 7; i++) {
+                var d = new Date(weekStart);
+                d.setDate(weekStart.getDate() + i);
+                numbers.push(d.getDate());
             }
+            return numbers;
+        }
 
-            function getWeekDayNumbers(date) {
-                var weekStart = getWeekStart(date);
-                var numbers = [];
-                for (var i = 0; i < 7; i++) {
-                    var d = new Date(weekStart);
-                    d.setDate(weekStart.getDate() + i);
-                    numbers.push(d.getDate());
+        function getWeekDates(date) {
+            var weekStart = getWeekStart(date);
+            var dates = [];
+            for (var i = 0; i < 7; i++) {
+                var d = new Date(weekStart);
+                d.setDate(weekStart.getDate() + i);
+                dates.push(d);
+            }
+            return dates;
+        }
+
+        Layout.fillWidth: true
+        Layout.preferredHeight: implicitHeight
+        spacing: 0
+
+        // Spacer to align with hour labels column
+        Item {
+            width: Themes.w_12
+            height: parent.height
+        }
+
+        Repeater {
+            model: 7
+
+            Item {
+                property var dayDate: weekDayHeader.weekDates[index]
+
+                width: (parent.width - Themes.w_12) / 7
+                height: day.implicitHeight + Themes.h_2
+
+                Rectangle {
+                    width: 1
+                    height: Themes.h_4
+                    color: Themes.surface0
+
+                    anchors {
+                        left: parent.left
+                        bottom: parent.bottom
+                    }
+
                 }
-                return numbers;
-            }
 
-            Layout.fillWidth: true
+                Column {
+                    id: day
 
-            Repeater {
-                model: 7
+                    width: parent.width
+                    spacing: Themes.m_2
+                    anchors.horizontalCenter: parent.horizontalCenter
 
-                Item {
-                    width: parent.width / 7
-                    height: day.implicitHeight + Themes.h_2
+                    CustomText {
+                        width: parent.width
+                        text: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][index]
+                        horizontalAlignment: Text.AlignHCenter
+                        color: weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index] && weekDayHeader.currentDate.getMonth() === dayDate.getMonth() && weekDayHeader.currentDate.getFullYear() === dayDate.getFullYear() ? Themes.lavender : Themes.subtext0
 
-                    Rectangle {
-                        width: 1
-                        height: Themes.h_4
-                        color: Themes.surface0
-
-                        anchors {
-                            left: parent.left
-                            bottom: parent.bottom
+                        font {
+                            pointSize: Themes.text_sm
                         }
 
                     }
 
-                    Column {
-                        id: day
-
+                    CustomText {
                         width: parent.width
-                        spacing: Themes.m_2
-                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: {
+                            var dayNum = weekDayHeader.weekDayNumbers[index];
+                            // Show month name when it's the 1st of a month
+                            if (dayNum === 1)
+                                return header.getMonth(dayDate.getMonth()) + " " + dayNum;
 
-                        CustomText {
-                            width: parent.width
-                            text: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][index]
-                            horizontalAlignment: Text.AlignHCenter
-                            color: weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index] ? Themes.lavender : Themes.subtext0
+                            return dayNum;
+                        }
+                        horizontalAlignment: Text.AlignHCenter
+                        color: weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index] && weekDayHeader.currentDate.getMonth() === dayDate.getMonth() && weekDayHeader.currentDate.getFullYear() === dayDate.getFullYear() ? Themes.lavender : Themes.subtext0
 
-                            font {
-                                pointSize: Themes.text_sm
-                            }
-
+                        font {
+                            bold: true
                         }
 
-                        CustomText {
-                            width: parent.width
-                            text: weekDayHeader.weekDayNumbers[index] === 1 ? header.getMonth(weekDayHeader.currentDate.getMonth() === 0 ? weekDayHeader.currentDate.getMonth() : weekDayHeader.currentDate.getMonth() + 1) + " " + weekDayHeader.weekDayNumbers[index] : weekDayHeader.weekDayNumbers[index]
-                            horizontalAlignment: Text.AlignHCenter
-                            color: weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index] ? Themes.lavender : Themes.subtext0
-
-                            font {
-                                bold: true
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: Themes.w_6 + Themes.w_1
+                            height: Themes.h_6 + Themes.h_1
+                            color: {
+                                var isToday = weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index] && weekDayHeader.currentDate.getMonth() === dayDate.getMonth() && weekDayHeader.currentDate.getFullYear() === dayDate.getFullYear();
+                                return isToday ? Qt.rgba(Themes.lavender.r, Themes.lavender.g, Themes.lavender.b, 0.3) : "transparent";
                             }
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: Themes.w_6 + Themes.w_1
-                                height: Themes.h_6 + Themes.h_1
-                                color: weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index] ? Qt.rgba(Themes.lavender.r, Themes.lavender.g, Themes.lavender.b, 0.3) : "transparent"
-                                radius: Themes.rounded_full
-                            }
-
+                            radius: Themes.rounded_full
                         }
 
                     }
@@ -245,8 +314,13 @@ ColumnLayout {
                 }
 
                 Row {
+                    id: dayColumnsRow
+
+                    property real dayWidth: (parent.width - Themes.w_12) / 7
+
                     Layout.fillHeight: true
                     Layout.fillWidth: true
+                    spacing: 0
 
                     Repeater {
                         model: 7
@@ -271,7 +345,7 @@ ColumnLayout {
                                     return (h - 12) + ":" + minuteStr + " PM";
                             }
 
-                            width: parent.width / 7
+                            width: dayColumnsRow.dayWidth
                             height: parent.height
                             hoverEnabled: true
                             preventStealing: true
