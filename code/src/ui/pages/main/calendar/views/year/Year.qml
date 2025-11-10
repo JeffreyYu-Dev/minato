@@ -13,6 +13,19 @@ ColumnLayout {
     signal monthClicked(int monthIndex, int year)
 
     spacing: Themes.m_2
+    // Force update when displayedDate changes
+    onDisplayedDateChanged: {
+        // Force update the year container's currentYear
+        yearContainer.currentYear = displayedDate.getFullYear();
+    }
+    // Also update when becoming visible (in case date changed while hidden)
+    onVisibleChanged: {
+        // Force refresh when view becomes visible
+
+        if (visible)
+            yearContainer.currentYear = displayedDate.getFullYear();
+
+    }
 
     anchors {
         fill: parent

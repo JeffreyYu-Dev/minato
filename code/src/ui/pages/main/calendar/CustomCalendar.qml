@@ -42,8 +42,11 @@ Item {
                 calendarContainer.displayedDate = monthView.displayedDate;
         }
         onYearClicked: function(year) {
+            // Create a new Date object with the clicked year
             var newDate = new Date(year, 0, 1);
             calendarContainer.displayedDate = newDate;
+            // Force update the year view's displayedDate immediately
+            yearView.displayedDate = newDate;
             calendarContainer.currentView = "year";
         }
     }

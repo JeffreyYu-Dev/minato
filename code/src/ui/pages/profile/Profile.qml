@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import components 1.0
 import themes 1.0
 
-Item {
+Rectangle {
     id: profilePage
 
     property var user: AppState.getUser()
@@ -13,6 +13,7 @@ Item {
     property var recoveryCodes: ["ABC123", "DEF456", "GHI789", "JKL012", "MNO345", "PQR678", "STU901", "VWX234"]
 
     anchors.fill: parent
+    color: Themes.base
 
     Auth {
         id: auth
@@ -58,34 +59,98 @@ Item {
 
         }
 
-        // Profile content
-        ScrollView {
+        // Profile picture section
+        ColumnLayout {
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            clip: true
+            spacing: Themes.m_4
+            Layout.alignment: Qt.AlignHCenter
 
+            Avatar {
+                id: profileAvatar
+
+                Layout.preferredWidth: Themes.w_24
+                Layout.preferredHeight: Themes.h_24
+                Layout.alignment: Qt.AlignHCenter
+            }
+
+            CustomButton {
+                text: "Change Photo"
+                Layout.alignment: Qt.AlignHCenter
+                font.pointSize: Themes.text_sm
+
+                background: Rectangle {
+                    color: parent.hovered ? Themes.surface1 : Themes.surface0
+                    radius: Themes.rounded_sm
+                }
+
+            }
+
+        }
+
+        // Personal Information Section
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Themes.m_4
+
+            CustomText {
+                text: "Personal Information"
+                Layout.fillWidth: true
+
+                font {
+                    pointSize: Themes.text_lg
+                    bold: true
+                }
+
+            }
+
+            // Username field
             ColumnLayout {
-                width: parent.width
-                spacing: Themes.m_6
+                Layout.fillWidth: true
+                spacing: Themes.m_1
 
-                // Profile picture section
-                ColumnLayout {
+                CustomText {
+                    text: "Username"
+                    color: Themes.subtext0
+
+                    font {
+                        pointSize: Themes.text_sm
+                    }
+
+                }
+
+                RowLayout {
                     Layout.fillWidth: true
-                    spacing: Themes.m_4
-                    Layout.alignment: Qt.AlignHCenter
+                    spacing: Themes.m_2
 
-                    Avatar {
-                        id: profileAvatar
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Themes.h_10
+                        color: Themes.surface0
+                        radius: Themes.rounded_sm
+                        border.color: Themes.surface1
+                        border.width: 1
 
-                        Layout.preferredWidth: Themes.w_24
-                        Layout.preferredHeight: Themes.h_24
-                        Layout.alignment: Qt.AlignHCenter
+                        CustomText {
+                            text: user.username || "N/A"
+                            font.pointSize: Themes.text_base
+
+                            anchors {
+                                left: parent.left
+                                right: parent.right
+                                verticalCenter: parent.verticalCenter
+                                margins: Themes.m_2
+                            }
+
+                        }
+
                     }
 
                     CustomButton {
-                        text: "Change Photo"
-                        Layout.alignment: Qt.AlignHCenter
+                        text: "Change"
+                        Layout.preferredWidth: Themes.w_20
+                        Layout.preferredHeight: Themes.h_10
                         font.pointSize: Themes.text_sm
+                        onClicked: changeUsernameDialog.open()
 
                         background: Rectangle {
                             color: parent.hovered ? Themes.surface1 : Themes.surface0
@@ -96,355 +161,277 @@ Item {
 
                 }
 
-                // Personal Information Section
-                ColumnLayout {
+            }
+
+            // First Name field
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Themes.m_1
+
+                CustomText {
+                    text: "First Name"
+                    color: Themes.subtext0
+
+                    font {
+                        pointSize: Themes.text_sm
+                    }
+
+                }
+
+                Rectangle {
                     Layout.fillWidth: true
-                    spacing: Themes.m_4
+                    Layout.preferredHeight: Themes.h_10
+                    color: Themes.surface0
+                    radius: Themes.rounded_sm
+                    border.color: Themes.surface1
+                    border.width: 1
 
                     CustomText {
-                        text: "Personal Information"
-                        Layout.fillWidth: true
-
-                        font {
-                            pointSize: Themes.text_lg
-                            bold: true
-                        }
-
-                    }
-
-                    // Username field
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: Themes.m_1
-
-                        CustomText {
-                            text: "Username"
-                            color: Themes.subtext0
-
-                            font {
-                                pointSize: Themes.text_sm
-                            }
-
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Themes.m_2
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Themes.h_10
-                                color: Themes.surface0
-                                radius: Themes.rounded_sm
-                                border.color: Themes.surface1
-                                border.width: 1
-
-                                CustomText {
-                                    text: user.username || "N/A"
-                                    font.pointSize: Themes.text_base
-
-                                    anchors {
-                                        left: parent.left
-                                        right: parent.right
-                                        verticalCenter: parent.verticalCenter
-                                        margins: Themes.m_2
-                                    }
-
-                                }
-
-                            }
-
-                            CustomButton {
-                                text: "Change"
-                                Layout.preferredWidth: Themes.w_20
-                                Layout.preferredHeight: Themes.h_10
-                                font.pointSize: Themes.text_sm
-                                onClicked: changeUsernameDialog.open()
-
-                                background: Rectangle {
-                                    color: parent.hovered ? Themes.surface1 : Themes.surface0
-                                    radius: Themes.rounded_sm
-                                }
-
-                            }
-
-                        }
-
-                    }
-
-                    // First Name field
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: Themes.m_1
-
-                        CustomText {
-                            text: "First Name"
-                            color: Themes.subtext0
-
-                            font {
-                                pointSize: Themes.text_sm
-                            }
-
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: Themes.h_10
-                            color: Themes.surface0
-                            radius: Themes.rounded_sm
-                            border.color: Themes.surface1
-                            border.width: 1
-
-                            CustomText {
-                                text: user.firstName || user.firstname || "N/A"
-                                font.pointSize: Themes.text_base
-
-                                anchors {
-                                    left: parent.left
-                                    right: parent.right
-                                    verticalCenter: parent.verticalCenter
-                                    margins: Themes.m_2
-                                }
-
-                            }
-
-                        }
-
-                    }
-
-                    // Last Name field
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: Themes.m_1
-
-                        CustomText {
-                            text: "Last Name"
-                            color: Themes.subtext0
-
-                            font {
-                                pointSize: Themes.text_sm
-                            }
-
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: Themes.h_10
-                            color: Themes.surface0
-                            radius: Themes.rounded_sm
-                            border.color: Themes.surface1
-                            border.width: 1
-
-                            CustomText {
-                                text: user.lastName || user.lastname || "N/A"
-                                font.pointSize: Themes.text_base
-
-                                anchors {
-                                    left: parent.left
-                                    right: parent.right
-                                    verticalCenter: parent.verticalCenter
-                                    margins: Themes.m_2
-                                }
-
-                            }
-
-                        }
-
-                    }
-
-                    // Edit Profile Details button
-                    CustomButton {
-                        text: "Edit Profile Details"
-                        Layout.fillWidth: true
+                        text: user.firstName || user.firstname || "N/A"
                         font.pointSize: Themes.text_base
-                        onClicked: editProfileDialog.open()
 
-                        background: Rectangle {
-                            color: parent.hovered ? Themes.surface1 : Themes.surface0
-                            radius: Themes.rounded_sm
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            verticalCenter: parent.verticalCenter
+                            margins: Themes.m_2
                         }
 
                     }
 
                 }
 
-                // Security Section
-                ColumnLayout {
+            }
+
+            // Last Name field
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Themes.m_1
+
+                CustomText {
+                    text: "Last Name"
+                    color: Themes.subtext0
+
+                    font {
+                        pointSize: Themes.text_sm
+                    }
+
+                }
+
+                Rectangle {
                     Layout.fillWidth: true
-                    spacing: Themes.m_4
+                    Layout.preferredHeight: Themes.h_10
+                    color: Themes.surface0
+                    radius: Themes.rounded_sm
+                    border.color: Themes.surface1
+                    border.width: 1
 
                     CustomText {
-                        text: "Security"
-                        Layout.fillWidth: true
-
-                        font {
-                            pointSize: Themes.text_lg
-                            bold: true
-                        }
-
-                    }
-
-                    CustomButton {
-                        text: "Change Password"
-                        Layout.fillWidth: true
+                        text: user.lastName || user.lastname || "N/A"
                         font.pointSize: Themes.text_base
-                        onClicked: changePasswordDialog.open()
 
-                        background: Rectangle {
-                            color: parent.hovered ? Themes.surface1 : Themes.surface0
-                            radius: Themes.rounded_sm
-                        }
-
-                    }
-
-                    CustomButton {
-                        text: "View Recovery Codes"
-                        Layout.fillWidth: true
-                        font.pointSize: Themes.text_base
-                        onClicked: recoveryCodesDialog.open()
-
-                        background: Rectangle {
-                            color: parent.hovered ? Themes.surface1 : Themes.surface0
-                            radius: Themes.rounded_sm
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            verticalCenter: parent.verticalCenter
+                            margins: Themes.m_2
                         }
 
                     }
 
                 }
 
-                // Appearance Section
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Themes.m_4
+            }
 
-                    CustomText {
-                        text: "Appearance"
-                        Layout.fillWidth: true
+            // Edit Profile Details button
+            CustomButton {
+                text: "Edit Profile Details"
+                Layout.fillWidth: true
+                font.pointSize: Themes.text_base
+                onClicked: editProfileDialog.open()
 
-                        font {
-                            pointSize: Themes.text_lg
-                            bold: true
-                        }
-
-                    }
-
-                    CustomText {
-                        text: "Theme"
-                        color: Themes.subtext0
-                        Layout.fillWidth: true
-
-                        font {
-                            pointSize: Themes.text_sm
-                        }
-
-                    }
-
-                    // Theme selection grid
-                    GridLayout {
-                        Layout.fillWidth: true
-                        columns: 2
-                        rowSpacing: Themes.m_2
-                        columnSpacing: Themes.m_2
-
-                        Repeater {
-                            model: availableThemes
-
-                            CustomButton {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Themes.h_12
-                                text: modelData
-                                font.pointSize: Themes.text_base
-                                palette.buttonText: Themes.currentTheme === modelData ? Themes.base : Themes.text
-                                onClicked: {
-                                    Themes.currentTheme = modelData;
-                                }
-
-                                background: Rectangle {
-                                    color: Themes.currentTheme === modelData ? Themes.lavender : (parent.hovered ? Themes.surface1 : Themes.surface0)
-                                    radius: Themes.rounded_sm
-                                    border.color: Themes.currentTheme === modelData ? Themes.lavender : Themes.surface1
-                                    border.width: Themes.currentTheme === modelData ? 2 : 1
-                                }
-
-                            }
-
-                        }
-
-                    }
-
+                background: Rectangle {
+                    color: parent.hovered ? Themes.surface1 : Themes.surface0
+                    radius: Themes.rounded_sm
                 }
 
-                // Account type section
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Themes.m_4
+            }
 
-                    CustomText {
-                        text: "Account Type"
-                        Layout.fillWidth: true
+        }
 
-                        font {
-                            pointSize: Themes.text_lg
-                            bold: true
-                        }
+        // Security Section
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Themes.m_4
 
-                    }
+            CustomText {
+                text: "Security"
+                Layout.fillWidth: true
 
-                    CustomButton {
-                        text: "Pro Account"
-                        Layout.fillWidth: true
-                        font.pointSize: Themes.text_base
-
-                        icon {
-                            source: "qrc:assets/icons/rocket.svg"
-                            color: Themes.blue
-                            width: Themes.w_4
-                            height: Themes.h_4
-                        }
-
-                        background: Rectangle {
-                            color: "transparent"
-                            border.color: Themes.blue
-                            border.width: 1
-                            radius: Themes.rounded_sm
-                        }
-
-                    }
-
+                font {
+                    pointSize: Themes.text_lg
+                    bold: true
                 }
 
-                // Actions section
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Themes.m_4
+            }
 
-                    CustomText {
-                        text: "Actions"
-                        Layout.fillWidth: true
+            CustomButton {
+                text: "Change Password"
+                Layout.fillWidth: true
+                font.pointSize: Themes.text_base
+                onClicked: changePasswordDialog.open()
 
-                        font {
-                            pointSize: Themes.text_lg
-                            bold: true
-                        }
+                background: Rectangle {
+                    color: parent.hovered ? Themes.surface1 : Themes.surface0
+                    radius: Themes.rounded_sm
+                }
 
-                    }
+            }
+
+            CustomButton {
+                text: "View Recovery Codes"
+                Layout.fillWidth: true
+                font.pointSize: Themes.text_base
+                onClicked: recoveryCodesDialog.open()
+
+                background: Rectangle {
+                    color: parent.hovered ? Themes.surface1 : Themes.surface0
+                    radius: Themes.rounded_sm
+                }
+
+            }
+
+        }
+
+        // Appearance Section
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Themes.m_4
+
+            CustomText {
+                text: "Appearance"
+                Layout.fillWidth: true
+
+                font {
+                    pointSize: Themes.text_lg
+                    bold: true
+                }
+
+            }
+
+            CustomText {
+                text: "Theme"
+                color: Themes.subtext0
+                Layout.fillWidth: true
+
+                font {
+                    pointSize: Themes.text_sm
+                }
+
+            }
+
+            // Theme selection grid
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 2
+                rowSpacing: Themes.m_2
+                columnSpacing: Themes.m_2
+
+                Repeater {
+                    model: availableThemes
 
                     CustomButton {
-                        text: "Logout"
                         Layout.fillWidth: true
+                        Layout.preferredHeight: Themes.h_12
+                        text: modelData
                         font.pointSize: Themes.text_base
-                        palette.buttonText: Themes.base
+                        palette.buttonText: Themes.currentTheme === modelData ? Themes.base : Themes.text
                         onClicked: {
-                            auth.logout();
+                            Themes.currentTheme = modelData;
                         }
 
                         background: Rectangle {
-                            color: parent.hovered ? Themes.red : Themes.surface0
+                            color: Themes.currentTheme === modelData ? Themes.lavender : (parent.hovered ? Themes.surface1 : Themes.surface0)
                             radius: Themes.rounded_sm
+                            border.color: Themes.currentTheme === modelData ? Themes.lavender : Themes.surface1
+                            border.width: Themes.currentTheme === modelData ? 2 : 1
                         }
 
                     }
 
+                }
+
+            }
+
+        }
+
+        // Account type section
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Themes.m_4
+
+            CustomText {
+                text: "Account Type"
+                Layout.fillWidth: true
+
+                font {
+                    pointSize: Themes.text_lg
+                    bold: true
+                }
+
+            }
+
+            CustomButton {
+                text: "Pro Account"
+                Layout.fillWidth: true
+                font.pointSize: Themes.text_base
+
+                icon {
+                    source: "qrc:assets/icons/rocket.svg"
+                    color: Themes.blue
+                    width: Themes.w_4
+                    height: Themes.h_4
+                }
+
+                background: Rectangle {
+                    color: "transparent"
+                    border.color: Themes.blue
+                    border.width: 1
+                    radius: Themes.rounded_sm
+                }
+
+            }
+
+        }
+
+        // Actions section
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Themes.m_4
+
+            CustomText {
+                text: "Actions"
+                Layout.fillWidth: true
+
+                font {
+                    pointSize: Themes.text_lg
+                    bold: true
+                }
+
+            }
+
+            CustomButton {
+                text: "Logout"
+                Layout.fillWidth: true
+                font.pointSize: Themes.text_base
+                palette.buttonText: Themes.base
+                onClicked: {
+                    auth.logout();
+                }
+
+                background: Rectangle {
+                    color: parent.hovered ? Themes.red : Themes.surface0
+                    radius: Themes.rounded_sm
                 }
 
             }
