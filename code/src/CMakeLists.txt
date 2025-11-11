@@ -32,6 +32,9 @@ qt_add_qml_module(appMinato
         state/appState.cpp
         include/calendarController.h
         features/calendar/calendarController.cpp
+        include/profile.h
+        features/profile/profile.cpp
+
 )
 
 qt_add_resources(appMinato "resources"

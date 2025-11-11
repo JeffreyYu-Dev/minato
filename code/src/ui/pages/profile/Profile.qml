@@ -5,10 +5,8 @@ import QtQuick.Layouts
 import components 1.0
 import themes 1.0
 
-Rectangle {
-    id: profilePage
-
-    property var user: AppState.getUser()
+Item {
+    property var user: AppState.user
     property var availableThemes: ["Latte", "Frappe", "Macchiato", "Mocha"]
     property var recoveryCodes: ["ABC123", "DEF456", "GHI789", "JKL012", "MNO345", "PQR678", "STU901", "VWX234"]
 
@@ -34,6 +32,30 @@ Rectangle {
                 top: parent.top
                 margins: Themes.m_6
             }
+    Profile {
+        id: profile
+
+        onNameChangeSuccess: function(success, message) {
+            console.log("Name changed successfully:", message);
+            // Update AppState with new name values
+            var currentUser = AppState.user;
+            currentUser["firstName"] = firstNameField.text;
+            currentUser["lastName"] = lastNameField.text;
+            // Also set firstname/lastname for compatibility
+            currentUser["firstname"] = firstNameField.text;
+            currentUser["lastname"] = lastNameField.text;
+            AppState.user = currentUser;
+            editProfileDialog.close();
+        }
+
+        onNameChangeError: function(error) {
+            console.error("Error changing name:", error);
+            // TODO: Show error message to user
+        }
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
 
         // Header with back button
         RowLayout {
@@ -807,9 +829,11 @@ Rectangle {
                     text: "Save"
                     Layout.fillWidth: true
                     onClicked: {
-                        // TODO: Implement profile update
-                        console.log("Update profile:", firstNameField.text, lastNameField.text);
-                        editProfileDialog.close();
+                        if (firstNameField.text.trim() === "" || lastNameField.text.trim() === "") {
+                            console.error("First name and last name cannot be empty");
+                            return;
+                        }
+                        profile.changeName(firstNameField.text.trim(), lastNameField.text.trim());
                     }
 
                     background: Rectangle {

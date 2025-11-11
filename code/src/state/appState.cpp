@@ -2,7 +2,10 @@
 #include <appState.h>
 #include <qdebug.h>
 
-void AppState::setUser(QVariantMap userDetails) { user = userDetails; }
+void AppState::setUser(QVariantMap userDetails) {
+  user = userDetails;
+  emit userChanged();
+}
 
 QVariantMap AppState::getUser() { return user; }
 
