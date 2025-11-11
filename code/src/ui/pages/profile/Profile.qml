@@ -19,13 +19,21 @@ Rectangle {
         id: auth
     }
 
-    ColumnLayout {
-        spacing: Themes.m_6
+    ScrollView {
+        id: scrollView
+        anchors.fill: parent
+        clip: true
+        contentWidth: width
 
-        anchors {
-            fill: parent
-            margins: Themes.m_6
-        }
+        ColumnLayout {
+            spacing: Themes.m_6
+
+            anchors {
+                left: parent.left
+                right: parent.right
+                top: parent.top
+                margins: Themes.m_6
+            }
 
         // Header with back button
         RowLayout {
@@ -409,17 +417,6 @@ Rectangle {
             Layout.fillWidth: true
             spacing: Themes.m_4
 
-            CustomText {
-                text: "Actions"
-                Layout.fillWidth: true
-
-                font {
-                    pointSize: Themes.text_lg
-                    bold: true
-                }
-
-            }
-
             CustomButton {
                 text: "Logout"
                 Layout.fillWidth: true
@@ -435,6 +432,8 @@ Rectangle {
                 }
 
             }
+
+        }
 
         }
 

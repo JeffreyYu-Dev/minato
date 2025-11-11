@@ -12,14 +12,6 @@ ColumnLayout {
     signal weekClicked(var date)
     signal monthClicked(var date)
 
-    spacing: 0
-
-    anchors {
-        fill: parent
-        margins: Themes.m_2
-        leftMargin: 0
-    }
-
     RowLayout {
         id: header
 
