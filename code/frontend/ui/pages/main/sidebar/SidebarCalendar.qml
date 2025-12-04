@@ -9,34 +9,37 @@ Column {
     property string name
     property string calendarId
     property var calendarData
-    property color calendarColour: calendarData.colour
+    property color calendarColour: calendarData.colour || Themes.lavender
 
     function categoryIdentifier(category) {
         if (!category)
             return "";
+
         return category.id !== undefined && category.id !== null && category.id !== "" ? category.id : category.title;
     }
 
     function calendarIdentifier(calendar) {
         if (!calendar)
             return "";
+
         return calendar.id !== undefined && calendar.id !== null && calendar.id !== "" ? calendar.id : calendar.title;
     }
 
     function updateCalendarCategoryToggle(targetCalendarId, targetCategoryId, enabled) {
         var calendars = AppState.sidebarCalendars || [];
         var updatedCalendars = [];
-
         for (var i = 0; i < calendars.length; i++) {
             var calendar = calendars[i];
             var currentCalendarId = calendarIdentifier(calendar);
             if (currentCalendarId === targetCalendarId) {
-                var calendarCopy = Object.assign({}, calendar);
+                var calendarCopy = Object.assign({
+                }, calendar);
                 var categories = calendar.categories ? calendar.categories.slice() : [];
                 for (var j = 0; j < categories.length; j++) {
                     var category = categories[j];
                     if (categoryIdentifier(category) === targetCategoryId) {
-                        var categoryCopy = Object.assign({}, category);
+                        var categoryCopy = Object.assign({
+                        }, category);
                         categoryCopy.enabled = enabled;
                         categories.splice(j, 1, categoryCopy);
                         break;
@@ -48,7 +51,6 @@ Column {
                 updatedCalendars.push(calendar);
             }
         }
-
         AppState.sidebarCalendars = updatedCalendars;
     }
 
@@ -63,43 +65,85 @@ Column {
         }
     }
 
-    Rectangle {
-        width: parent.width
-        height: calendar.height
-        color: calendarData.colour !== null ? Qt.rgba(calendarColour.r, calendarColour.g, calendarColour.b, 0.3) : Qt.rgba(Themes.lavender.r, Themes.lavender.g, Themes.lavender.b, 0.3)
-        radius: Themes.rounded_xs
+    Modal {
+        id: renameCalendarPopup
 
-        CustomButton {
-            id: calendar
+        property string newName: name
 
-            leftPadding: Themes.p_2
-            rightPadding: Themes.p_2
-            topPadding: Themes.p_1
-            bottomPadding: Themes.p_1
-            background: null
-            text: name
-            palette.buttonText: calendarData.colour !== null ? calendarColour : Themes.lavender
-            font.pointSize: Themes.text_sm
+        width: Math.min(parent.width * 0.4, 600)
 
-            icon {
-                color: calendarData.colour !== null ? calendarColour : Themes.lavender
-                source: "qrc:assets/icons/calendar"
+        Column {
+            width: parent.width
+            spacing: Themes.m_2
+
+            Label {
+                width: parent.width
+                text: qsTr("Rename")
+                font.family: Themes.defaultFont
+                font.pointSize: Themes.text_base
+                color: Themes.text
+                font.weight: Themes.font_bold
+            }
+
+            TextField {
+                width: parent.width
+                text: name
+                placeholderText: qsTr("rename")
+                font.family: Themes.defaultFont
+                font.pointSize: Themes.text_base
+                color: Themes.text
+                padding: Themes.p_2
+                placeholderTextColor: Themes.subtext0
+                onTextEdited: () => {
+                    renameCalendarPopup.newName = this.text;
+                }
+
+                background: Rectangle {
+                    radius: Themes.rounded_sm
+                    border.color: Themes.surface0
+                    color: "transparent"
+                }
+
+            }
+
+            CustomButton {
+                text: "Confirm"
+                enabled: renameCalendarPopup.newName != name
+                onClicked: {
+                    console.log(renameCalendarPopup.newName);
+                }
             }
 
         }
 
-        Modal {
-            id: renameCalendarPopup
+    }
 
-            width: Math.min(parent.width * 0.4, 600)
+    Modal {
+        id: createCategoryPopup
+
+        property string categoryName: ""
+        property color selectedColour: Themes.getColourPalette()[0]
+
+        onAboutToShow: {
+            categoryNameInput.forceActiveFocus();
+        }
+        onClosed: {
+            categoryNameInput.text = "";
+            selectedColour = Themes.getColourPalette()[0];
+        }
+        width: Math.min(parent.width * 0.4, 600)
+
+        ColumnLayout {
+            width: parent.width
+            spacing: Themes.m_4
 
             Column {
-                width: parent.width
+                Layout.fillWidth: true
                 spacing: Themes.m_2
 
                 Label {
                     width: parent.width
-                    text: qsTr("Rename")
+                    text: qsTr("Category Name")
                     font.family: Themes.defaultFont
                     font.pointSize: Themes.text_base
                     color: Themes.text
@@ -107,15 +151,17 @@ Column {
                 }
 
                 TextField {
+                    id: categoryNameInput
+
                     width: parent.width
-                    // TODO: replace with actual calendar
                     placeholderText: qsTr("classes")
                     font.family: Themes.defaultFont
                     font.pointSize: Themes.text_base
                     color: Themes.lavender
                     padding: Themes.p_2
                     placeholderTextColor: Themes.subtext0
-                    onTextEdited: () => {
+                    onTextEdited: (text) => {
+                        createCategoryPopup.categoryName = this.text;
                     }
 
                     background: Rectangle {
@@ -128,96 +174,36 @@ Column {
 
             }
 
-        }
+            Column {
+                Layout.fillWidth: true
+                spacing: Themes.m_2
 
-        Modal {
-            id: createCategoryPopup
-
-            property string categoryName: ""
-            property color selectedColour: Themes.getColourPalette()[0]
-
-            onAboutToShow: {
-                categoryNameInput.forceActiveFocus();
-            }
-            onClosed: {
-                categoryNameInput.text = "";
-                selectedColour = Themes.getColourPalette()[0];
-            }
-            width: Math.min(parent.width * 0.4, 600)
-
-            ColumnLayout {
-                width: parent.width
-                spacing: Themes.m_4
-
-                Column {
-                    Layout.fillWidth: true
-                    spacing: Themes.m_2
-
-                    Label {
-                        width: parent.width
-                        text: qsTr("Category Name")
-                        font.family: Themes.defaultFont
-                        font.pointSize: Themes.text_base
-                        color: Themes.text
-                        font.weight: Themes.font_bold
-                    }
-
-                    TextField {
-                        id: categoryNameInput
-
-                        width: parent.width
-                        placeholderText: qsTr("classes")
-                        font.family: Themes.defaultFont
-                        font.pointSize: Themes.text_base
-                        color: Themes.lavender
-                        padding: Themes.p_2
-                        placeholderTextColor: Themes.subtext0
-                        onTextEdited: (text) => {
-                            createCategoryPopup.categoryName = this.text;
-                        }
-
-                        background: Rectangle {
-                            radius: Themes.rounded_sm
-                            border.color: Themes.surface0
-                            color: "transparent"
-                        }
-
-                    }
-
+                Label {
+                    text: qsTr("Colour")
+                    font.family: Themes.defaultFont
+                    font.pointSize: Themes.text_base
+                    color: Themes.text
+                    font.weight: Themes.font_bold
                 }
 
-                Column {
-                    Layout.fillWidth: true
+                Row {
                     spacing: Themes.m_2
 
-                    Label {
-                        text: qsTr("Colour")
-                        font.family: Themes.defaultFont
-                        font.pointSize: Themes.text_base
-                        color: Themes.text
-                        font.weight: Themes.font_bold
-                    }
+                    Repeater {
+                        model: Themes.getColourPalette()
 
-                    Row {
-                        spacing: Themes.m_2
+                        Rectangle {
+                            width: Themes.w_4
+                            height: Themes.h_4
+                            radius: Themes.rounded_full
+                            color: createCategoryPopup.selectedColour === modelData ? modelData : Qt.rgba(modelData.r, modelData.g, modelData.b, 0.2)
 
-                        Repeater {
-                            model: Themes.getColourPalette()
-
-                            Rectangle {
-                                width: Themes.w_4
-                                height: Themes.h_4
-                                radius: Themes.rounded_full
-                                color: createCategoryPopup.selectedColour === modelData ? modelData : Qt.rgba(modelData.r, modelData.g, modelData.b, 0.2)
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        createCategoryPopup.selectedColour = modelData;
-                                    }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    createCategoryPopup.selectedColour = modelData;
                                 }
-
                             }
 
                         }
@@ -226,51 +212,106 @@ Column {
 
                 }
 
-                RowLayout {
-                    spacing: Themes.m_2
+            }
 
-                    CustomButton {
-                        text: "Create!"
-                        enabled: createCategoryPopup.categoryName && createCategoryPopup.selectedColour
-                        onClicked: {
-                            calendarController.createCategory(calendarId, createCategoryPopup.categoryName, createCategoryPopup.selectedColour);
-                        }
+            RowLayout {
+                spacing: Themes.m_2
+
+                CustomButton {
+                    text: "Create!"
+                    enabled: createCategoryPopup.categoryName && createCategoryPopup.selectedColour
+                    onClicked: {
+                        calendarController.createCategory(calendarId, createCategoryPopup.categoryName, createCategoryPopup.selectedColour);
                     }
+                }
 
-                    CustomButton {
-                        text: "Cancel"
-                        onClicked: {
-                            createCategoryPopup.close();
-                        }
+                CustomButton {
+                    text: "Cancel"
+                    onClicked: {
+                        createCategoryPopup.close();
                     }
-
                 }
 
             }
 
         }
 
-        DropDown {
-            id: calendarMenu
+    }
 
-            offset: Themes.m_2
+    DropDown {
+        id: calendarMenu
 
-            DropDownItem {
-                buttonText: "Create category"
-                onMenuItemClicked: () => {
-                    createCategoryPopup.open();
+        offset: Themes.m_2
+
+        Column {
+            width: parent.width
+
+            CustomText {
+                text: name
+                color: calendarColour
+                padding: Themes.p_1
+                leftPadding: Themes.p_2
+                rightPadding: Themes.p_2
+
+                font {
+                    pointSize: Themes.base
                 }
+
             }
 
-            DropDownItem {
-                buttonText: "Rename"
-                onMenuItemClicked: () => {
-                    renameCalendarPopup.open();
-                }
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: Themes.surface0
             }
 
-            DropDownItem {
-                buttonText: "Change colour"
+        }
+
+        DropDownItem {
+            buttonText: "Create category"
+            onMenuItemClicked: () => {
+                createCategoryPopup.open();
+            }
+        }
+
+        DropDownItem {
+            buttonText: "Rename"
+            onMenuItemClicked: () => {
+                renameCalendarPopup.open();
+            }
+        }
+
+        DropDownItem {
+            // renameCalendarPopup.open();
+
+            buttonText: "Change colour"
+            onMenuItemClicked: () => {
+            }
+        }
+
+    }
+
+    Rectangle {
+        width: parent.width
+        height: calendar.height
+        color: Qt.rgba(calendarColour.r, calendarColour.g, calendarColour.b, 0.3)
+        radius: Themes.rounded_xs
+
+        CustomButton {
+            id: calendar
+
+            leftPadding: Themes.p_2
+            rightPadding: Themes.p_2
+            topPadding: Themes.p_1
+            bottomPadding: Themes.p_1
+            background: null
+            text: name
+            palette.buttonText: calendarColour
+            font.pointSize: Themes.text_sm
+
+            icon {
+                color: calendarColour
+                source: "qrc:assets/icons/calendar"
             }
 
         }

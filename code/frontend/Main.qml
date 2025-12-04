@@ -7,11 +7,9 @@ import themes 1.0
 Window {
     id: app
 
-    property bool isOpened: false
-
     visible: true
-    width: 640
-    height: 480
+    width: 900
+    height: 600
     title: qsTr("Minato")
     color: Themes.mantle
 

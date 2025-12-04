@@ -20,4 +20,5 @@ qt_add_qml_module(pages
         main/calendar/views/year/Year.qml
         profile/Profile.qml
         main/rightSidebar/DataSidebar.qml
+        main/tools/Tools.qml
 )

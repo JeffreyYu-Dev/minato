@@ -90,6 +90,37 @@ Item {
         contentWidth: width
 
         ColumnLayout {
+            // // Account type section
+            // ColumnLayout {
+            //     // CustomButton {
+            //     //     text: "Pro Account"
+            //     //     Layout.fillWidth: true
+            //     //     font.pointSize: Themes.text_base
+            //     //     icon {
+            //     //         source: "qrc:assets/icons/rocket.svg"
+            //     //         color: Themes.blue
+            //     //         width: Themes.w_4
+            //     //         height: Themes.h_4
+            //     //     }
+            //     //     background: Rectangle {
+            //     //         color: "transparent"
+            //     //         border.color: Themes.blue
+            //     //         border.width: 1
+            //     //         radius: Themes.rounded_sm
+            //     //     }
+            //     // }
+            //     Layout.fillWidth: true
+            //     spacing: Themes.m_4
+            //     CustomText {
+            //         text: "Account Type"
+            //         Layout.fillWidth: true
+            //         font {
+            //             pointSize: Themes.text_lg
+            //             bold: true
+            //         }
+            //     }
+            // }
+
             spacing: Themes.m_6
 
             anchors {
@@ -437,45 +468,6 @@ Item {
 
                         }
 
-                    }
-
-                }
-
-            }
-
-            // Account type section
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: Themes.m_4
-
-                CustomText {
-                    text: "Account Type"
-                    Layout.fillWidth: true
-
-                    font {
-                        pointSize: Themes.text_lg
-                        bold: true
-                    }
-
-                }
-
-                CustomButton {
-                    text: "Pro Account"
-                    Layout.fillWidth: true
-                    font.pointSize: Themes.text_base
-
-                    icon {
-                        source: "qrc:assets/icons/rocket.svg"
-                        color: Themes.blue
-                        width: Themes.w_4
-                        height: Themes.h_4
-                    }
-
-                    background: Rectangle {
-                        color: "transparent"
-                        border.color: Themes.blue
-                        border.width: 1
-                        radius: Themes.rounded_sm
                     }
 
                 }

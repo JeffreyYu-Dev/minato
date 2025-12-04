@@ -4,7 +4,11 @@ import themes 1.0
 
 Button {
     readonly property var variants: {
+        "default": {
+        }
     }
+    property string variant: "default"
+    property color customBackgroundColor
 
     text: ""
     palette.buttonText: Themes.text

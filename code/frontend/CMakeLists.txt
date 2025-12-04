@@ -43,22 +43,14 @@ qt_add_qml_module(appMinato
 
 )
 
+file(GLOB ICONS CONFIGURE_DEPENDS ui/assets/icons/*.svg)
+
 qt_add_resources(appMinato "resources"
     PREFIX "/assets"
     BASE ui/assets
     FILES
         ui/assets/fonts/JetBrainsMono/ttf/JetBrainsMono.ttf
-        ui/assets/icons/calendar.svg
-        ui/assets/icons/clock.svg
-        ui/assets/icons/import.svg
-        ui/assets/icons/menu.svg
-        ui/assets/icons/rocket.svg
-        ui/assets/icons/settings.svg
-        ui/assets/icons/square-pen.svg
-        ui/assets/icons/triangle-alert.svg
-        ui/assets/icons/upload.svg
-        ui/assets/icons/plus.svg
-        ui/assets/icons/trash.svg
+        ${ICONS}
 )
 
 add_subdirectory(ui/components/)

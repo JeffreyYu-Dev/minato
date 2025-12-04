@@ -5,6 +5,8 @@ import components 1.0
 import themes 1.0
 
 ColumnLayout {
+    // Force refresh when view becomes visible
+
     id: yearView
 
     // Shared date property for navigation
@@ -20,8 +22,6 @@ ColumnLayout {
     }
     // Also update when becoming visible (in case date changed while hidden)
     onVisibleChanged: {
-        // Force refresh when view becomes visible
-
         if (visible)
             yearContainer.currentYear = displayedDate.getFullYear();
 

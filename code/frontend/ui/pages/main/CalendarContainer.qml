@@ -5,6 +5,10 @@ import components 1.0
 import themes 1.0
 
 RowLayout {
+    id: calendarContainer
+
+    property bool openRightSideBar: false
+
     spacing: 0
 
     SidebarContainer {
@@ -23,32 +27,11 @@ RowLayout {
             Layout.preferredWidth: parent.width
 
             // TOOLS
-            Rectangle {
-                radius: Themes.rounded_sm
-                Layout.alignment: Qt.AlignTop
-                Layout.fillWidth: true
-                Layout.preferredHeight: Themes.h_12
-                color: Themes.base
-
-                Row {
-                    anchors.fill: parent
-
-                    CustomButton {
-                        text: "import"
-                        font.pointSize: Themes.text_sm
-                        onClicked: {
-                            app.isOpened = !app.isOpened;
-                        }
-                    }
-
-                }
-
+            Tools {
             }
 
             // CALENDAR
             Rectangle {
-                // calendar
-
                 radius: Themes.rounded_sm
                 Layout.fillHeight: true
                 Layout.fillWidth: true
@@ -61,7 +44,21 @@ RowLayout {
 
         }
 
-        DataSidebar {
+    }
+
+    // right sidebar
+    DataSidebar {
+        Layout.margins: Themes.m_2
+        Layout.leftMargin: Themes.m_0
+        sidebarWidth: calendarContainer.openRightSideBar ? Math.max(app.width / 7, 200) : 0
+        visible: Layout.preferredWidth > 0
+
+        Behavior on Layout.preferredWidth {
+            NumberAnimation {
+                duration: Themes.duration_75
+                easing.type: Easing.InOutQuad
+            }
+
         }
 
     }

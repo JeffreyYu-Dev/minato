@@ -39,36 +39,33 @@ Column {
         }
 
         Column {
+            // CustomButton {
+            //     text: "Pro Account"
+            //     font.pointSize: Themes.text_xs
+            //     leftPadding: Themes.p_2
+            //     rightPadding: Themes.p_2
+            //     topPadding: Themes.p_1
+            //     bottomPadding: Themes.p_1
+            //     icon {
+            //         source: "qrc:assets/icons/rocket.svg"
+            //         color: Themes.blue
+            //         width: Themes.w_2
+            //         height: Themes.h_2
+            //     }
+            //     background: Rectangle {
+            //         color: "transparent"
+            //         border.color: Themes.blue
+            //         border.width: 0.5
+            //         radius: Themes.rounded_sm
+            //     }
+            // }
+
             spacing: Themes.w_1
 
             CustomText {
                 text: userAccount.user.username
                 font.pointSize: Themes.text_sm
                 font.weight: Themes.font_bold
-            }
-
-            CustomButton {
-                text: "Pro Account"
-                font.pointSize: Themes.text_xs
-                leftPadding: Themes.p_2
-                rightPadding: Themes.p_2
-                topPadding: Themes.p_1
-                bottomPadding: Themes.p_1
-
-                icon {
-                    source: "qrc:assets/icons/rocket.svg"
-                    color: Themes.blue
-                    width: Themes.w_2
-                    height: Themes.h_2
-                }
-
-                background: Rectangle {
-                    color: "transparent"
-                    border.color: Themes.blue
-                    border.width: 0.5
-                    radius: Themes.rounded_sm
-                }
-
             }
 
         }
