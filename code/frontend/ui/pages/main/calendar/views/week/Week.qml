@@ -47,6 +47,7 @@ ColumnLayout {
         }
         return enabledList;
     }
+    property CalendarController calendarController: _calendarController
 
     signal monthClicked(var date)
     signal dayClicked(var date)
@@ -171,7 +172,7 @@ ColumnLayout {
     }
 
     CalendarController {
-        id: calendarController
+        id: _calendarController
     }
 
     RowLayout {
@@ -418,13 +419,100 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         clip: true
+        Component.onCompleted: {
+            // Trigger scroll when ScrollView becomes ready
+            Qt.callLater(function() {
+                Qt.callLater(function() {
+                    if (flickable)
+                        flickable.attemptScrollToCurrentTime();
+
+                });
+            });
+        }
+        onVisibleChanged: {
+            if (visible) {
+                flickable.hasScrolledToCurrentTime = false;
+                Qt.callLater(function() {
+                    Qt.callLater(function() {
+                        if (flickable)
+                            flickable.attemptScrollToCurrentTime();
+
+                    });
+                });
+            }
+        }
 
         Flickable {
             id: flickable
 
+            property bool hasScrolledToCurrentTime: false
+
+            function attemptScrollToCurrentTime() {
+                // Only attempt if we haven't already scrolled and dimensions are valid
+                if (hasScrolledToCurrentTime)
+                    return ;
+
+                if (height <= 0 || contentHeight <= 0 || scrollView.height <= 0) {
+                    // Not ready yet, try again later
+                    Qt.callLater(attemptScrollToCurrentTime);
+                    return ;
+                }
+                scrollToCurrentTime();
+            }
+
+            function scrollToCurrentTime() {
+                var now = new Date();
+                var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                var weekStart = weekDayHeader.getWeekStart(week.displayedDate);
+                var weekEnd = new Date(weekStart);
+                weekEnd.setDate(weekEnd.getDate() + 7);
+                // Only scroll to current time if we're viewing the current week
+                if (today >= weekStart && today < weekEnd) {
+                    var hours = now.getHours();
+                    var minutes = now.getMinutes();
+                    var hourHeight = Math.max(Themes.h_12, scrollView.height / 24);
+                    var currentTimeY = (hours + minutes / 60) * hourHeight;
+                    // Scroll to show current time, with some offset to show context above
+                    var targetY = Math.max(0, currentTimeY - scrollView.height / 3);
+                    targetY = Math.min(targetY, contentHeight - scrollView.height);
+                    contentY = targetY;
+                    hasScrolledToCurrentTime = true;
+                }
+            }
+
             contentHeight: Math.max(Themes.h_12 * 24, scrollView.height / 24)
             contentWidth: parent.width
             boundsBehavior: Flickable.StopAtBounds
+            Component.onCompleted: {
+                // Delay to ensure ScrollView and content are fully laid out
+                Qt.callLater(function() {
+                    Qt.callLater(function() {
+                        attemptScrollToCurrentTime();
+                    });
+                });
+            }
+            onHeightChanged: {
+                if (!hasScrolledToCurrentTime && height > 0 && scrollView.height > 0)
+                    Qt.callLater(attemptScrollToCurrentTime);
+
+            }
+            onContentHeightChanged: {
+                if (!hasScrolledToCurrentTime && contentHeight > 0 && scrollView.height > 0)
+                    Qt.callLater(attemptScrollToCurrentTime);
+
+            }
+
+            Connections {
+                function onDisplayedDateChanged() {
+                    // Reset scroll flag when date changes, so we can scroll again if viewing current week
+                    flickable.hasScrolledToCurrentTime = false;
+                    Qt.callLater(function() {
+                        Qt.callLater(flickable.attemptScrollToCurrentTime);
+                    });
+                }
+
+                target: week
+            }
 
             RowLayout {
                 width: parent.width
@@ -695,13 +783,14 @@ ColumnLayout {
                                         selectedCategoryId = week.getDefaultCategoryId();
                                     }
 
+                                    parent: Overlay.overlay
+                                    width: parent ? parent.width : 0
+                                    height: parent ? parent.height : 0
                                     onClosed: {
                                         eventCreator.visible = false;
                                         selectedCategoryId = week.getDefaultCategoryId();
                                     }
-                                    Component.onCompleted: {
-                                        ensureSelectedCategory();
-                                    }
+                                    Component.onCompleted: ensureSelectedCategory()
 
                                     Connections {
                                         function onCalendarCategoriesChanged() {
@@ -711,256 +800,341 @@ ColumnLayout {
                                         target: week
                                     }
 
-                                    RowLayout {
+                                    background: Rectangle {
+                                        color: Qt.rgba(0, 0, 0, 0.45)
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            onClicked: eventCreatorModal.close()
+                                            z: 0
+                                        }
+
+                                    }
+
+                                    contentItem: Item {
                                         anchors.fill: parent
-                                        spacing: Themes.m_4
 
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            spacing: Themes.m_2
+                                        DialogCard {
+                                            id: creatorDialogCard
 
-                                            // task naming
-                                            Column {
-                                                Layout.fillWidth: true
-                                                spacing: Themes.m_2
+                                            anchors.centerIn: parent
+                                            maximumWidth: 900
+                                            contentImplicitHeight: contentRow.implicitHeight
+                                            z: 1
 
-                                                Label {
-                                                    width: parent.width
-                                                    text: qsTr("Task/Event")
-                                                    font.family: Themes.defaultFont
-                                                    font.pointSize: Themes.text_base
-                                                    color: Themes.text
-                                                    font.weight: Themes.font_bold
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                acceptedButtons: Qt.LeftButton
+                                                onClicked: (mouse) => {
+                                                    mouse.accepted = true;
                                                 }
-
-                                                TextField {
-                                                    id: taskNameField
-
-                                                    width: parent.width
-                                                    placeholderText: qsTr("Assignment 1")
-                                                    font.family: Themes.defaultFont
-                                                    font.pointSize: Themes.text_base
-                                                    color: Themes.lavender
-                                                    padding: Themes.p_2
-                                                    placeholderTextColor: Themes.subtext0
-                                                    Component.onCompleted: {
-                                                        eventCreatorModal.eventTitleField = taskNameField;
-                                                    }
-
-                                                    background: Rectangle {
-                                                        radius: Themes.rounded_sm
-                                                        border.color: Themes.surface0
-                                                        color: "transparent"
-                                                    }
-
-                                                }
-
-                                            }
-
-                                            // location
-                                            Column {
-                                                Layout.fillWidth: true
-                                                spacing: Themes.m_2
-
-                                                Label {
-                                                    width: parent.width
-                                                    text: qsTr("Location")
-                                                    font.family: Themes.defaultFont
-                                                    font.pointSize: Themes.text_base
-                                                    color: Themes.text
-                                                    font.weight: Themes.font_bold
-                                                }
-
-                                                TextField {
-                                                    id: locationField
-
-                                                    width: parent.width
-                                                    placeholderText: qsTr("Add location")
-                                                    font.family: Themes.defaultFont
-                                                    font.pointSize: Themes.text_base
-                                                    color: Themes.lavender
-                                                    padding: Themes.p_2
-                                                    placeholderTextColor: Themes.subtext0
-                                                    Component.onCompleted: {
-                                                        eventCreatorModal.eventLocationField = locationField;
-                                                    }
-
-                                                    background: Rectangle {
-                                                        radius: Themes.rounded_sm
-                                                        border.color: Themes.surface0
-                                                        color: "transparent"
-                                                    }
-
-                                                }
-
-                                            }
-
-                                            Column {
-                                                Layout.fillWidth: true
-                                                spacing: Themes.m_2
-
-                                                Label {
-                                                    width: parent.width
-                                                    text: qsTr("Category")
-                                                    font.family: Themes.defaultFont
-                                                    font.pointSize: Themes.text_base
-                                                    color: Themes.text
-                                                    font.weight: Themes.font_bold
-                                                }
-
-                                                ComboBox {
-                                                    id: createCategoryCombo
-
-                                                    Layout.fillWidth: true
-                                                    model: week.calendarCategories
-                                                    textRole: "title"
-                                                    enabled: count > 0
-                                                    currentIndex: week.indexForCategoryId(eventCreatorModal.selectedCategoryId)
-                                                    displayText: count === 0 ? qsTr("No categories available") : currentText
-                                                    onActivated: {
-                                                        var category = week.getCategoryByIndex(currentIndex);
-                                                        if (category)
-                                                            eventCreatorModal.selectedCategoryId = week.categoryIdentifier(category);
-                                                        else
-                                                            eventCreatorModal.selectedCategoryId = "";
-                                                    }
-                                                }
-
-                                            }
-
-                                            // due date
-                                            Column {
-                                                Layout.fillWidth: true
-                                                spacing: Themes.m_2
-
-                                                Label {
-                                                    width: parent.width
-                                                    text: qsTr("Due Date")
-                                                    font.family: Themes.defaultFont
-                                                    font.pointSize: Themes.text_base
-                                                    color: Themes.text
-                                                    font.weight: Themes.font_bold
-                                                }
-
-                                                TextField {
-                                                    id: dueDateField
-
-                                                    width: parent.width
-                                                    placeholderText: Qt.formatDate(dayColumn.dayDate, "MMM dd, yyyy")
-                                                    font.family: Themes.defaultFont
-                                                    font.pointSize: Themes.text_base
-                                                    color: Themes.lavender
-                                                    padding: Themes.p_2
-                                                    placeholderTextColor: Themes.subtext0
-                                                    text: Qt.formatDate(dayColumn.dayDate, "MMM dd, yyyy")
-                                                    Component.onCompleted: {
-                                                        eventCreatorModal.eventDueDateField = dueDateField;
-                                                    }
-
-                                                    background: Rectangle {
-                                                        radius: Themes.rounded_sm
-                                                        border.color: Themes.surface0
-                                                        color: "transparent"
-                                                    }
-
-                                                }
-
-                                            }
-
-                                            // description
-                                            TextArea {
-                                                id: notesField
-
-                                                wrapMode: Text.WordWrap
-                                                Layout.fillWidth: true
-                                                Layout.fillHeight: true
-                                                placeholderText: qsTr("Notes(optional)")
-                                                font.family: Themes.defaultFont
-                                                font.pointSize: Themes.text_base
-                                                color: Themes.lavender
-                                                padding: Themes.p_2
-                                                placeholderTextColor: Themes.subtext0
-                                                Component.onCompleted: {
-                                                    eventCreatorModal.eventNotesField = notesField;
-                                                }
-
-                                                background: Rectangle {
-                                                    radius: Themes.rounded_sm
-                                                    border.color: Themes.surface0
-                                                    color: "transparent"
-                                                }
-
                                             }
 
                                             RowLayout {
-                                                Item {
+                                                id: contentRow
+
+                                                anchors.fill: parent
+                                                spacing: Themes.m_4
+
+                                                // LEFT COLUMN ---------------------------------------------------
+                                                ColumnLayout {
                                                     Layout.fillWidth: true
-                                                }
+                                                    spacing: Themes.m_2
 
-                                                CustomButton {
-                                                    text: "Save"
-                                                    onClicked: {
-                                                        eventCreatorModal.saveEvent();
-                                                    }
-                                                }
+                                                    // Task name
+                                                    Column {
+                                                        Layout.fillWidth: true
+                                                        spacing: Themes.m_2
 
-                                            }
-
-                                        }
-
-                                        ColumnLayout {
-                                            Rectangle {
-                                                Layout.preferredWidth: 150
-                                                Layout.preferredHeight: 200
-                                                color: "transparent"
-                                                radius: Themes.rounded_sm
-
-                                                border {
-                                                    width: 1
-                                                    color: Themes.surface0
-                                                }
-
-                                                ListView {
-                                                    anchors.fill: parent
-
-                                                    model: ListModel {
-                                                        ListElement {
-                                                            name: "hi"
-                                                        }
-
-                                                    }
-
-                                                    delegate: Rectangle {
-                                                        required property string name
-
-                                                        width: parent.width
-
-                                                        RowLayout {
+                                                        Label {
                                                             width: parent.width
+                                                            text: qsTr("Task/Event")
+                                                            font.family: Themes.defaultFont
+                                                            font.pointSize: Themes.text_base
+                                                            color: Themes.text
+                                                            font.weight: Themes.font_bold
+                                                        }
 
-                                                            CustomText {
-                                                                text: name
-                                                            }
+                                                        TextField {
+                                                            id: taskNameField
 
-                                                            Item {
-                                                                Layout.fillWidth: true
-                                                            }
+                                                            width: parent.width
+                                                            placeholderText: qsTr("Assignment 1")
+                                                            font.family: Themes.defaultFont
+                                                            font.pointSize: Themes.text_base
+                                                            color: Themes.lavender
+                                                            padding: Themes.p_2
+                                                            placeholderTextColor: Themes.subtext0
+                                                            Component.onCompleted: eventCreatorModal.eventTitleField = taskNameField
 
-                                                            CustomText {
-                                                                text: "trash"
+                                                            background: Rectangle {
+                                                                radius: Themes.rounded_sm
+                                                                border.color: Themes.surface0
+                                                                color: "transparent"
                                                             }
 
                                                         }
 
                                                     }
 
+                                                    // Location
+                                                    Column {
+                                                        Layout.fillWidth: true
+                                                        spacing: Themes.m_2
+
+                                                        Label {
+                                                            width: parent.width
+                                                            text: qsTr("Location")
+                                                            font.family: Themes.defaultFont
+                                                            font.pointSize: Themes.text_base
+                                                            color: Themes.text
+                                                            font.weight: Themes.font_bold
+                                                        }
+
+                                                        TextField {
+                                                            id: locationField
+
+                                                            width: parent.width
+                                                            placeholderText: qsTr("Add location")
+                                                            font.family: Themes.defaultFont
+                                                            font.pointSize: Themes.text_base
+                                                            color: Themes.lavender
+                                                            padding: Themes.p_2
+                                                            placeholderTextColor: Themes.subtext0
+                                                            Component.onCompleted: eventCreatorModal.eventLocationField = locationField
+
+                                                            background: Rectangle {
+                                                                radius: Themes.rounded_sm
+                                                                border.color: Themes.surface0
+                                                                color: "transparent"
+                                                            }
+
+                                                        }
+
+                                                    }
+
+                                                    // Category
+                                                    Column {
+                                                        Layout.fillWidth: true
+                                                        spacing: Themes.m_2
+
+                                                        Label {
+                                                            width: parent.width
+                                                            text: qsTr("Category")
+                                                            font.family: Themes.defaultFont
+                                                            font.pointSize: Themes.text_base
+                                                            color: Themes.text
+                                                            font.weight: Themes.font_bold
+                                                        }
+
+                                                        ComboBox {
+                                                            id: createCategoryCombo
+
+                                                            Layout.fillWidth: true
+                                                            model: week.calendarCategories
+                                                            textRole: "title"
+                                                            enabled: count > 0
+                                                            currentIndex: week.indexForCategoryId(eventCreatorModal.selectedCategoryId)
+                                                            displayText: count === 0 ? qsTr("No categories available") : currentText
+                                                            font.family: Themes.defaultFont
+                                                            font.pointSize: Themes.text_base
+                                                            onActivated: {
+                                                                var category = week.getCategoryByIndex(currentIndex);
+                                                                if (category)
+                                                                    eventCreatorModal.selectedCategoryId = week.categoryIdentifier(category);
+                                                                else
+                                                                    eventCreatorModal.selectedCategoryId = "";
+                                                            }
+
+                                                            background: Rectangle {
+                                                                radius: Themes.rounded_sm
+                                                                border.color: Themes.surface0
+                                                                color: Themes.surface0
+                                                            }
+
+                                                            contentItem: Text {
+                                                                text: createCategoryCombo.displayText
+                                                                font: createCategoryCombo.font
+                                                                color: Themes.lavender
+                                                                verticalAlignment: Text.AlignVCenter
+                                                                leftPadding: Themes.p_2
+                                                            }
+
+                                                            popup: Popup {
+                                                                y: createCategoryCombo.height - 1
+                                                                width: createCategoryCombo.width
+                                                                implicitHeight: contentItem.implicitHeight
+                                                                padding: 1
+
+                                                                contentItem: ListView {
+                                                                    clip: true
+                                                                    implicitHeight: contentHeight
+                                                                    model: createCategoryCombo.popup.visible ? createCategoryCombo.delegateModel : null
+                                                                    currentIndex: createCategoryCombo.highlightedIndex
+
+                                                                    ScrollIndicator.vertical: ScrollIndicator {
+                                                                    }
+
+                                                                }
+
+                                                                background: Rectangle {
+                                                                    radius: Themes.rounded_sm
+                                                                    border.color: Themes.surface0
+                                                                    color: Themes.surface0
+                                                                }
+
+                                                            }
+
+                                                            delegate: ItemDelegate {
+                                                                width: createCategoryCombo.width
+                                                                text: model[createCategoryCombo.textRole]
+                                                                font: createCategoryCombo.font
+                                                                highlighted: createCategoryCombo.highlightedIndex === index
+
+                                                                background: Rectangle {
+                                                                    color: parent.highlighted ? Themes.surface1 : "transparent"
+                                                                }
+
+                                                            }
+
+                                                        }
+
+                                                    }
+
+                                                    // Due date
+                                                    Column {
+                                                        Layout.fillWidth: true
+                                                        spacing: Themes.m_2
+
+                                                        Label {
+                                                            width: parent.width
+                                                            text: qsTr("Due Date")
+                                                            font.family: Themes.defaultFont
+                                                            font.pointSize: Themes.text_base
+                                                            color: Themes.text
+                                                            font.weight: Themes.font_bold
+                                                        }
+
+                                                        TextField {
+                                                            id: dueDateField
+
+                                                            width: parent.width
+                                                            placeholderText: Qt.formatDate(dayColumn.dayDate, "MMM dd, yyyy")
+                                                            text: Qt.formatDate(dayColumn.dayDate, "MMM dd, yyyy")
+                                                            font.family: Themes.defaultFont
+                                                            font.pointSize: Themes.text_base
+                                                            color: Themes.lavender
+                                                            padding: Themes.p_2
+                                                            placeholderTextColor: Themes.subtext0
+                                                            Component.onCompleted: eventCreatorModal.eventDueDateField = dueDateField
+
+                                                            background: Rectangle {
+                                                                radius: Themes.rounded_sm
+                                                                border.color: Themes.surface0
+                                                                color: "transparent"
+                                                            }
+
+                                                        }
+
+                                                    }
+
+                                                    // Notes
+                                                    TextArea {
+                                                        id: notesField
+
+                                                        wrapMode: Text.WordWrap
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        placeholderText: qsTr("Notes(optional)")
+                                                        font.family: Themes.defaultFont
+                                                        font.pointSize: Themes.text_base
+                                                        color: Themes.lavender
+                                                        padding: Themes.p_2
+                                                        placeholderTextColor: Themes.subtext0
+                                                        Component.onCompleted: eventCreatorModal.eventNotesField = notesField
+
+                                                        background: Rectangle {
+                                                            radius: Themes.rounded_sm
+                                                            border.color: Themes.surface0
+                                                            color: "transparent"
+                                                        }
+
+                                                    }
+
+                                                    RowLayout {
+                                                        Item {
+                                                            Layout.fillWidth: true
+                                                        }
+
+                                                        CustomButton {
+                                                            text: "Cancel"
+                                                            onClicked: eventCreatorModal.close()
+                                                        }
+
+                                                        CustomButton {
+                                                            text: "Save"
+                                                            onClicked: eventCreatorModal.saveEvent()
+                                                        }
+
+                                                    }
+
                                                 }
 
-                                            }
+                                                // RIGHT COLUMN ---------------------------------------------------
+                                                ColumnLayout {
+                                                    Rectangle {
+                                                        Layout.preferredWidth: 150
+                                                        Layout.preferredHeight: 200
+                                                        color: "transparent"
+                                                        radius: Themes.rounded_sm
+                                                        border.width: 1
+                                                        border.color: Themes.surface0
 
-                                            CustomButton {
-                                                Layout.fillWidth: true
-                                                text: "+"
+                                                        ListView {
+                                                            anchors.fill: parent
+
+                                                            model: ListModel {
+                                                                ListElement {
+                                                                    name: "hi"
+                                                                }
+
+                                                            }
+
+                                                            delegate: Rectangle {
+                                                                required property string name
+
+                                                                width: parent.width
+
+                                                                RowLayout {
+                                                                    width: parent.width
+
+                                                                    CustomText {
+                                                                        text: name
+                                                                    }
+
+                                                                    Item {
+                                                                        Layout.fillWidth: true
+                                                                    }
+
+                                                                    CustomText {
+                                                                        text: "trash"
+                                                                    }
+
+                                                                }
+
+                                                            }
+
+                                                        }
+
+                                                    }
+
+                                                    CustomButton {
+                                                        Layout.fillWidth: true
+                                                        text: "+"
+                                                    }
+
+                                                }
+
                                             }
 
                                         }
@@ -1127,6 +1301,11 @@ ColumnLayout {
 
                                 }
 
+                                width: parent ? parent.width : 0
+                                height: parent ? parent.height : 0
+                                // IMPORTANT: disable the default white popup background
+                                background: null
+
                                 Connections {
                                     function onCalendarCategoriesChanged() {
                                         ensureSelectedCategory();
@@ -1135,213 +1314,233 @@ ColumnLayout {
                                     target: week
                                 }
 
-                                RowLayout {
+                                // FULL SCREEN DIM BACKGROUND — no bleed-through, no grey bars
+                                Rectangle {
+                                    id: editorDimmer
+
                                     anchors.fill: parent
-                                    spacing: Themes.m_4
+                                    color: Themes.base
+                                    opacity: 0.4
+                                    z: 9998
+                                }
 
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        spacing: Themes.m_2
+                                // the actual popup card
+                                DialogCard {
+                                    id: editorDialogCard
 
-                                        // task naming
-                                        Column {
+                                    contentImplicitHeight: editContentRow.implicitHeight
+
+                                    RowLayout {
+                                        id: editContentRow
+
+                                        anchors.fill: parent
+                                        spacing: Themes.m_4
+
+                                        ColumnLayout {
                                             Layout.fillWidth: true
                                             spacing: Themes.m_2
 
-                                            Label {
-                                                width: parent.width
-                                                text: qsTr("Task/Event")
-                                                font.family: Themes.defaultFont
-                                                font.pointSize: Themes.text_base
-                                                color: Themes.text
-                                                font.weight: Themes.font_bold
-                                            }
-
-                                            TextField {
-                                                id: editTaskNameField
-
-                                                width: parent.width
-                                                placeholderText: qsTr("Assignment 1")
-                                                font.family: Themes.defaultFont
-                                                font.pointSize: Themes.text_base
-                                                color: Themes.lavender
-                                                padding: Themes.p_2
-                                                placeholderTextColor: Themes.subtext0
-                                                Component.onCompleted: {
-                                                    eventEditorModal.editTitleField = editTaskNameField;
-                                                }
-
-                                                background: Rectangle {
-                                                    radius: Themes.rounded_sm
-                                                    border.color: Themes.surface0
-                                                    color: "transparent"
-                                                }
-
-                                            }
-
-                                        }
-
-                                        // location
-                                        Column {
-                                            Layout.fillWidth: true
-                                            spacing: Themes.m_2
-
-                                            Label {
-                                                width: parent.width
-                                                text: qsTr("Location")
-                                                font.family: Themes.defaultFont
-                                                font.pointSize: Themes.text_base
-                                                color: Themes.text
-                                                font.weight: Themes.font_bold
-                                            }
-
-                                            TextField {
-                                                id: editLocationField
-
-                                                width: parent.width
-                                                placeholderText: qsTr("Add location")
-                                                font.family: Themes.defaultFont
-                                                font.pointSize: Themes.text_base
-                                                color: Themes.lavender
-                                                padding: Themes.p_2
-                                                placeholderTextColor: Themes.subtext0
-                                                Component.onCompleted: {
-                                                    eventEditorModal.editLocationField = editLocationField;
-                                                }
-
-                                                background: Rectangle {
-                                                    radius: Themes.rounded_sm
-                                                    border.color: Themes.surface0
-                                                    color: "transparent"
-                                                }
-
-                                            }
-
-                                        }
-
-                                        Column {
-                                            Layout.fillWidth: true
-                                            spacing: Themes.m_2
-
-                                            Label {
-                                                width: parent.width
-                                                text: qsTr("Category")
-                                                font.family: Themes.defaultFont
-                                                font.pointSize: Themes.text_base
-                                                color: Themes.text
-                                                font.weight: Themes.font_bold
-                                            }
-
-                                            ComboBox {
-                                                id: editCategoryCombo
-
+                                            // task naming
+                                            Column {
                                                 Layout.fillWidth: true
-                                                model: week.calendarCategories
-                                                textRole: "title"
-                                                enabled: count > 0
-                                                currentIndex: week.indexForCategoryId(eventEditorModal.selectedCategoryId)
-                                                displayText: count === 0 ? qsTr("No categories available") : currentText
-                                                onActivated: {
-                                                    var category = week.getCategoryByIndex(currentIndex);
-                                                    if (category)
-                                                        eventEditorModal.selectedCategoryId = week.categoryIdentifier(category);
-                                                    else
-                                                        eventEditorModal.selectedCategoryId = "";
-                                                }
-                                            }
+                                                spacing: Themes.m_2
 
-                                        }
-
-                                        // due date
-                                        Column {
-                                            Layout.fillWidth: true
-                                            spacing: Themes.m_2
-
-                                            Label {
-                                                width: parent.width
-                                                text: qsTr("Due Date")
-                                                font.family: Themes.defaultFont
-                                                font.pointSize: Themes.text_base
-                                                color: Themes.text
-                                                font.weight: Themes.font_bold
-                                            }
-
-                                            TextField {
-                                                id: editDueDateField
-
-                                                width: parent.width
-                                                placeholderText: Qt.formatDate(dayColumn.dayDate, "MMM dd, yyyy")
-                                                font.family: Themes.defaultFont
-                                                font.pointSize: Themes.text_base
-                                                color: Themes.lavender
-                                                padding: Themes.p_2
-                                                placeholderTextColor: Themes.subtext0
-                                                Component.onCompleted: {
-                                                    eventEditorModal.editDueDateField = editDueDateField;
+                                                Label {
+                                                    width: parent.width
+                                                    text: qsTr("Task/Event")
+                                                    font.family: Themes.defaultFont
+                                                    font.pointSize: Themes.text_base
+                                                    color: Themes.text
+                                                    font.weight: Themes.font_bold
                                                 }
 
-                                                background: Rectangle {
-                                                    radius: Themes.rounded_sm
-                                                    border.color: Themes.surface0
-                                                    color: "transparent"
+                                                TextField {
+                                                    id: editTaskNameField
+
+                                                    width: parent.width
+                                                    placeholderText: qsTr("Assignment 1")
+                                                    font.family: Themes.defaultFont
+                                                    font.pointSize: Themes.text_base
+                                                    color: Themes.lavender
+                                                    padding: Themes.p_2
+                                                    placeholderTextColor: Themes.subtext0
+                                                    Component.onCompleted: {
+                                                        eventEditorModal.editTitleField = editTaskNameField;
+                                                    }
+
+                                                    background: Rectangle {
+                                                        radius: Themes.rounded_sm
+                                                        border.color: Themes.surface0
+                                                        color: "transparent"
+                                                    }
+
                                                 }
 
                                             }
 
-                                        }
-
-                                        // description
-                                        TextArea {
-                                            id: editNotesField
-
-                                            wrapMode: Text.WordWrap
-                                            Layout.fillWidth: true
-                                            Layout.fillHeight: true
-                                            placeholderText: qsTr("Notes(optional)")
-                                            font.family: Themes.defaultFont
-                                            font.pointSize: Themes.text_base
-                                            color: Themes.lavender
-                                            padding: Themes.p_2
-                                            placeholderTextColor: Themes.subtext0
-                                            Component.onCompleted: {
-                                                eventEditorModal.editNotesField = editNotesField;
-                                            }
-
-                                            background: Rectangle {
-                                                radius: Themes.rounded_sm
-                                                border.color: Themes.surface0
-                                                color: "transparent"
-                                            }
-
-                                        }
-
-                                        RowLayout {
-                                            Item {
+                                            // location
+                                            Column {
                                                 Layout.fillWidth: true
+                                                spacing: Themes.m_2
+
+                                                Label {
+                                                    width: parent.width
+                                                    text: qsTr("Location")
+                                                    font.family: Themes.defaultFont
+                                                    font.pointSize: Themes.text_base
+                                                    color: Themes.text
+                                                    font.weight: Themes.font_bold
+                                                }
+
+                                                TextField {
+                                                    id: editLocationField
+
+                                                    width: parent.width
+                                                    placeholderText: qsTr("Add location")
+                                                    font.family: Themes.defaultFont
+                                                    font.pointSize: Themes.text_base
+                                                    color: Themes.lavender
+                                                    padding: Themes.p_2
+                                                    placeholderTextColor: Themes.subtext0
+                                                    Component.onCompleted: {
+                                                        eventEditorModal.editLocationField = editLocationField;
+                                                    }
+
+                                                    background: Rectangle {
+                                                        radius: Themes.rounded_sm
+                                                        border.color: Themes.surface0
+                                                        color: "transparent"
+                                                    }
+
+                                                }
+
                                             }
 
-                                            CustomButton {
-                                                text: "Delete"
-                                                onClicked: {
-                                                    if (eventEditorModal.currentEvent) {
-                                                        calendarController.removeEvent(eventEditorModal.currentEvent);
-                                                        eventEditorModal.currentEvent = null;
-                                                        eventEditorModal.close();
+                                            Column {
+                                                Layout.fillWidth: true
+                                                spacing: Themes.m_2
+
+                                                Label {
+                                                    width: parent.width
+                                                    text: qsTr("Category")
+                                                    font.family: Themes.defaultFont
+                                                    font.pointSize: Themes.text_base
+                                                    color: Themes.text
+                                                    font.weight: Themes.font_bold
+                                                }
+
+                                                ComboBox {
+                                                    id: editCategoryCombo
+
+                                                    Layout.fillWidth: true
+                                                    model: week.calendarCategories
+                                                    textRole: "title"
+                                                    enabled: count > 0
+                                                    currentIndex: week.indexForCategoryId(eventEditorModal.selectedCategoryId)
+                                                    displayText: count === 0 ? qsTr("No categories available") : currentText
+                                                    onActivated: {
+                                                        var category = week.getCategoryByIndex(currentIndex);
+                                                        if (category)
+                                                            eventEditorModal.selectedCategoryId = week.categoryIdentifier(category);
+                                                        else
+                                                            eventEditorModal.selectedCategoryId = "";
                                                     }
                                                 }
 
-                                                background: Rectangle {
-                                                    color: parent.hovered ? Themes.red : Qt.rgba(Themes.red.r, Themes.red.g, Themes.red.b, 0.8)
-                                                    radius: Themes.rounded_sm
+                                            }
+
+                                            // due date
+                                            Column {
+                                                Layout.fillWidth: true
+                                                spacing: Themes.m_2
+
+                                                Label {
+                                                    width: parent.width
+                                                    text: qsTr("Due Date")
+                                                    font.family: Themes.defaultFont
+                                                    font.pointSize: Themes.text_base
+                                                    color: Themes.text
+                                                    font.weight: Themes.font_bold
+                                                }
+
+                                                TextField {
+                                                    id: editDueDateField
+
+                                                    width: parent.width
+                                                    placeholderText: Qt.formatDate(dayColumn.dayDate, "MMM dd, yyyy")
+                                                    font.family: Themes.defaultFont
+                                                    font.pointSize: Themes.text_base
+                                                    color: Themes.lavender
+                                                    padding: Themes.p_2
+                                                    placeholderTextColor: Themes.subtext0
+                                                    Component.onCompleted: {
+                                                        eventEditorModal.editDueDateField = editDueDateField;
+                                                    }
+
+                                                    background: Rectangle {
+                                                        radius: Themes.rounded_sm
+                                                        border.color: Themes.surface0
+                                                        color: "transparent"
+                                                    }
+
                                                 }
 
                                             }
 
-                                            CustomButton {
-                                                text: "Update"
-                                                onClicked: {
-                                                    eventEditorModal.updateEvent();
+                                            // description
+                                            TextArea {
+                                                id: editNotesField
+
+                                                wrapMode: Text.WordWrap
+                                                Layout.fillWidth: true
+                                                Layout.fillHeight: true
+                                                placeholderText: qsTr("Notes(optional)")
+                                                font.family: Themes.defaultFont
+                                                font.pointSize: Themes.text_base
+                                                color: Themes.lavender
+                                                padding: Themes.p_2
+                                                placeholderTextColor: Themes.subtext0
+                                                Component.onCompleted: {
+                                                    eventEditorModal.editNotesField = editNotesField;
                                                 }
+
+                                                background: Rectangle {
+                                                    radius: Themes.rounded_sm
+                                                    border.color: Themes.surface0
+                                                    color: "transparent"
+                                                }
+
+                                            }
+
+                                            RowLayout {
+                                                Item {
+                                                    Layout.fillWidth: true
+                                                }
+
+                                                CustomButton {
+                                                    text: "Delete"
+                                                    onClicked: {
+                                                        if (eventEditorModal.currentEvent) {
+                                                            calendarController.removeEvent(eventEditorModal.currentEvent);
+                                                            eventEditorModal.currentEvent = null;
+                                                            eventEditorModal.close();
+                                                        }
+                                                    }
+
+                                                    background: Rectangle {
+                                                        color: parent.hovered ? Themes.red : Qt.rgba(Themes.red.r, Themes.red.g, Themes.red.b, 0.8)
+                                                        radius: Themes.rounded_sm
+                                                    }
+
+                                                }
+
+                                                CustomButton {
+                                                    text: "Update"
+                                                    onClicked: {
+                                                        eventEditorModal.updateEvent();
+                                                    }
+                                                }
+
                                             }
 
                                         }
@@ -1357,7 +1556,7 @@ ColumnLayout {
                                 property date currentTime: new Date()
                                 property real hourHeight: Math.max(Themes.h_12, scrollView.height / 24)
 
-                                visible: weekDayHeader.currentDate.getDate() === weekDayHeader.weekDayNumbers[index]
+                                visible: dayColumn.isToday
                                 width: dayColumn.width
                                 height: Themes.h_1 / 2
                                 radius: Themes.rounded_sm

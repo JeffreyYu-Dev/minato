@@ -1,3 +1,4 @@
+import Minato 1.0
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -13,12 +14,17 @@ Item {
 
     anchors.fill: parent
 
+    CalendarController {
+        id: sharedCalendarController
+    }
+
     Week {
         id: weekView
 
         visible: calendarContainer.currentView === "week"
         anchors.fill: parent
         displayedDate: calendarContainer.displayedDate
+        calendarController: sharedCalendarController
         onMonthClicked: function(date) {
             calendarContainer.currentView = "month";
             if (date) {
@@ -47,6 +53,7 @@ Item {
         visible: calendarContainer.currentView === "day"
         anchors.fill: parent
         displayedDate: calendarContainer.displayedDate
+        calendarController: sharedCalendarController
         onWeekClicked: function(date) {
             calendarContainer.currentView = "week";
             if (date) {

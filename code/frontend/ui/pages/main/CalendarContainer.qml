@@ -1,3 +1,4 @@
+import Minato 1.0
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -10,6 +11,10 @@ RowLayout {
     property bool openRightSideBar: false
 
     spacing: 0
+
+    CalendarController {
+        id: calendarController
+    }
 
     SidebarContainer {
         Layout.preferredWidth: 200

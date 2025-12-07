@@ -16,4 +16,5 @@ qt_add_qml_module(components
         dropdown/DropDownItem.qml
         popover/Popover.qml
         modal/Modal.qml
+        modal/DialogCard.qml
 )
