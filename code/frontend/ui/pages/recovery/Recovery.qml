@@ -36,7 +36,7 @@ Item {
         interval: 2000
         running: false
         onTriggered: {
-            windowManager.pop();
+            windowManager.navigateTo(WindowManager.Login);
         }
     }
 
