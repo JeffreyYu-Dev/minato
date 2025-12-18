@@ -188,7 +188,6 @@ ColumnLayout {
             return days[day];
         }
 
-
         Layout.fillWidth: true
         spacing: 0
 
@@ -375,6 +374,10 @@ ColumnLayout {
                         // Normalize to just the date part (no time)
                         var d = day.displayedDate;
                         return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                    }
+                    property bool isToday: {
+                        var today = new Date();
+                        return dayDate.getDate() === today.getDate() && dayDate.getMonth() === today.getMonth() && dayDate.getFullYear() === today.getFullYear();
                     }
                     property var eventsList: {
                         // Recalculate when events, displayedDate or categories change
@@ -631,6 +634,52 @@ ColumnLayout {
                                     contextMenu.eventToDelete = null;
                                 }
                             }
+                        }
+
+                    }
+
+                    // Time indicator (red bar) - only show for today
+                    Rectangle {
+                        property date currentTime: new Date()
+                        property real hourHeight: Math.max(Themes.h_12, scrollView.height / 24)
+
+                        visible: dayColumn.isToday
+                        width: dayColumn.width
+                        height: Themes.h_1 / 2
+                        radius: Themes.rounded_sm
+                        color: Themes.rosewater
+                        z: 10
+                        y: {
+                            var hours = currentTime.getHours();
+                            var minutes = currentTime.getMinutes();
+                            var y = (hours + minutes / 60) * hourHeight;
+                            return y;
+                        }
+
+                        Timer {
+                            interval: 60000
+                            running: dayColumn.isToday
+                            repeat: true
+                            onTriggered: {
+                                parent.currentTime = new Date();
+                            }
+                        }
+
+                        Rectangle {
+                            color: Themes.rosewater
+                            width: Themes.w_2
+                            height: Themes.h_2
+                            radius: Themes.rounded_full
+                            anchors.horizontalCenter: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Behavior on y {
+                            NumberAnimation {
+                                duration: 200
+                                easing.type: Easing.InOutQuad
+                            }
+
                         }
 
                     }

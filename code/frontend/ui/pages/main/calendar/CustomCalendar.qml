@@ -22,6 +22,25 @@ Item {
             displayedDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds());
         }
     }
+    
+    // Explicitly propagate displayedDate changes to all views
+    onDisplayedDateChanged: {
+        console.log("CustomCalendar.onDisplayedDateChanged: " + (displayedDate ? displayedDate.getFullYear() + "-" + (displayedDate.getMonth()+1) + "-" + displayedDate.getDate() : "null") + ", view=" + currentView);
+        if (displayedDate) {
+            // Force update the current view's displayedDate by creating a new Date object
+            var newDate = new Date(displayedDate.getTime());
+            if (currentView === "day" && dayView) {
+                dayView.displayedDate = newDate;
+            } else if (currentView === "week" && weekView) {
+                weekView.displayedDate = newDate;
+            } else if (currentView === "month" && monthView) {
+                console.log("CustomCalendar: explicitly updating monthView.displayedDate");
+                monthView.displayedDate = newDate;
+            } else if (currentView === "year" && yearView) {
+                yearView.displayedDate = newDate;
+            }
+        }
+    }
 
     CalendarController {
         id: sharedCalendarController

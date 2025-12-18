@@ -16,12 +16,19 @@ ColumnLayout {
 
     // Force update when displayedDate changes
     onDisplayedDateChanged: {
+        console.log("Month.onDisplayedDateChanged: " + (displayedDate ? displayedDate.getFullYear() + "-" + (displayedDate.getMonth()+1) + "-" + displayedDate.getDate() : "null"));
         // Force recalculation by reassigning the property
-        if (monthGrid) {
+        if (monthGrid && displayedDate) {
             var month = displayedDate.getMonth();
             var year = displayedDate.getFullYear();
+            console.log("Month: updating to " + year + "-" + (month+1));
+            // Update dateKey to force re-render
+            dateKey = year + "-" + month + "-" + displayedDate.getDate();
+            // Force update by reassigning monthDays
             monthGrid.monthDays = monthGrid.getMonthDays(month, year);
-            // Also update the header properties
+            // Trigger property change notifications
+            monthGrid.currentMonth = month;
+            monthGrid.currentYear = year;
             monthHeader.currentMonth = month;
             monthHeader.currentYear = year;
         }
@@ -46,8 +53,16 @@ ColumnLayout {
     RowLayout {
         id: monthHeader
 
-        property int currentMonth: monthView.displayedDate.getMonth()
-        property int currentYear: monthView.displayedDate.getFullYear()
+        property int currentMonth: {
+            // Force recalculation when displayedDate changes
+            monthView.displayedDate;
+            return monthView.displayedDate ? monthView.displayedDate.getMonth() : 0;
+        }
+        property int currentYear: {
+            // Force recalculation when displayedDate changes
+            monthView.displayedDate;
+            return monthView.displayedDate ? monthView.displayedDate.getFullYear() : 2024;
+        }
 
         function getMonthName(month) {
             var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -128,8 +143,16 @@ ColumnLayout {
     GridLayout {
         id: monthGrid
 
-        property int currentMonth: monthView.displayedDate.getMonth()
-        property int currentYear: monthView.displayedDate.getFullYear()
+        property int currentMonth: {
+            // Force recalculation when displayedDate changes
+            monthView.displayedDate;
+            return monthView.displayedDate ? monthView.displayedDate.getMonth() : 0;
+        }
+        property int currentYear: {
+            // Force recalculation when displayedDate changes
+            monthView.displayedDate;
+            return monthView.displayedDate ? monthView.displayedDate.getFullYear() : 2024;
+        }
         property var monthDays: getMonthDays(currentMonth, currentYear)
         property var dayCells: new Array(42)
 
@@ -174,10 +197,25 @@ ColumnLayout {
 
         // Force recalculation when currentMonth or currentYear changes
         onCurrentMonthChanged: {
-            monthDays = getMonthDays(currentMonth, currentYear);
+            if (monthView.displayedDate) {
+                monthDays = getMonthDays(currentMonth, currentYear);
+            }
         }
         onCurrentYearChanged: {
-            monthDays = getMonthDays(currentMonth, currentYear);
+            if (monthView.displayedDate) {
+                monthDays = getMonthDays(currentMonth, currentYear);
+            }
+        }
+        // Also recalculate when displayedDate changes (in case bindings don't fire)
+        Connections {
+            target: monthView
+            function onDisplayedDateChanged() {
+                if (monthView.displayedDate) {
+                    var month = monthView.displayedDate.getMonth();
+                    var year = monthView.displayedDate.getFullYear();
+                    monthDays = getMonthDays(month, year);
+                }
+            }
         }
         Layout.fillWidth: true
         Layout.fillHeight: true
