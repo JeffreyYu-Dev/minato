@@ -1,24 +1,5 @@
-#include <QString>
-#include <QVariantMap>
 
-#include <QDateTime>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QMetaType>
-#include <QTime>
-#include <QUrl>
-#include <QUrlQuery>
-#include <QUuid>
-
-#include <utility>
-
-#include <auth.h>
 #include <calendarController.h>
-#include <event.h>
-#include <http.h>
-#include <task.h>
-#include <timestamp.h>
 
 namespace {
 
@@ -59,24 +40,24 @@ CalendarController::CalendarController() {
 
 CalendarController::~CalendarController() = default;
 
-void CalendarController::getCalendar(QString calendarId) {
+// void CalendarController::getCalendar(QString calendarId) {
 
-  QVariantMap headers;
-  headers["Authorization"] = "Bearer " + auth.getTokenFromCache();
+//   QVariantMap headers;
+//   headers["Authorization"] = "Bearer " + auth.getTokenFromCache();
 
-  QString url = "http://localhost:3000/api/calendar?calendarId=" + calendarId;
+//   QString url = "http://localhost:3000/api/calendar?calendarId=" +
+//   calendarId;
 
-  HTTP::getInstance().GET(url, headers);
+//   HTTP::getInstance().GET(url, headers);
 
-  connect(&HTTP::getInstance(), &HTTP::getRequestFinished, this,
-          [this](const QVariantMap &response) { qDebug() << response; });
+//   connect(&HTTP::getInstance(), &HTTP::getRequestFinished, this,
+//           [this](const QVariantMap &response) { qDebug() << response; });
 
-  m_activeCalendarId = calendarId;
-}
+//   m_activeCalendarId = calendarId;
+// }
 
 void CalendarController::createCategory(QString calendarId, QString name,
                                         QString colour) {
-
   QJsonObject json;
   json["title"] = name;
   json["colour"] = colour;
@@ -84,22 +65,73 @@ void CalendarController::createCategory(QString calendarId, QString name,
   QJsonDocument doc(json);
   QByteArray data = doc.toJson();
 
-  QVariantMap headers;
-  headers["Authorization"] = "Bearer " + auth.getTokenFromCache();
-
   QString url =
       "http://localhost:3000/api/calendar/category?calendarId=" + calendarId;
 
-  HTTP::getInstance().POST(url, data, headers);
+  HTTP::getInstance().makeAuthorizedPOST(url, data);
 
-  connect(
-      &HTTP::getInstance(), &HTTP::getRequestFinished, this,
-      [this](const QVariantMap &response) {
-        if (response.value("success").toBool() == false) {
-          emit createCategorySuccess(response.value("success").toBool());
-        }
-      },
-      Qt::AutoConnection);
+  connect(&HTTP::getInstance(), &HTTP::postRequestFinished, this,
+          [this](const QVariantMap &response) {
+            if (response.value("success").toBool() == false) {
+              emit createCategorySuccess(response.value("success").toBool());
+            }
+          });
+}
+
+void CalendarController::renameCategory(QString calendarId, QString categoryId,
+                                        QString newName) {
+  QJsonObject json;
+  json["title"] = newName;
+
+  QJsonDocument doc(json);
+  QByteArray data = doc.toJson();
+
+  QString url =
+      "http://localhost:3000/api/calendar/category?calendarId=" + calendarId +
+      "&categoryId=" + categoryId;
+
+  HTTP::getInstance().makeAuthorizedPATCH(url, data);
+
+  connect(&HTTP::getInstance(), &HTTP::patchRequestFinished, this,
+          [this](const QVariantMap &response, int statusCode) {
+            emit renameCategorySuccess(response.value("success").toBool());
+          });
+}
+
+void CalendarController::updateCategoryColour(QString calendarId,
+                                              QString categoryId,
+                                              QString newColour) {
+  QJsonObject json;
+  json["colour"] = newColour;
+
+  QJsonDocument doc(json);
+  QByteArray data = doc.toJson();
+
+  QString url =
+      "http://localhost:3000/api/calendar/category?calendarId=" + calendarId +
+      "&categoryId=" + categoryId;
+
+  HTTP::getInstance().makeAuthorizedPATCH(url, data);
+
+  connect(&HTTP::getInstance(), &HTTP::patchRequestFinished, this,
+          [this](const QVariantMap &response, int statusCode) {
+            emit updateCategoryColourSuccess(
+                response.value("success").toBool());
+          });
+}
+
+void CalendarController::deleteCategory(QString calendarId,
+                                        QString categoryId) {
+  QString url =
+      "http://localhost:3000/api/calendar/category?calendarId=" + calendarId +
+      "&categoryId=" + categoryId;
+
+  HTTP::getInstance().makeAuthorizedDELETE(url);
+
+  connect(&HTTP::getInstance(), &HTTP::deleteRequestFinished, this,
+          [this](const QVariantMap &response, int statusCode) {
+            emit deleteCategorySuccess(response.value("success").toBool());
+          });
 }
 
 Task *CalendarController::addTask(const QString &title,
@@ -107,10 +139,8 @@ Task *CalendarController::addTask(const QString &title,
                                   const QString &location,
                                   const QDateTime &dueDate,
                                   const Timestamp &timestamp) {
-  Task *task =
-      new Task(title, description, location, dueDate, timestamp, this);
-  task->setProperty("id",
-                    QUuid::createUuid().toString(QUuid::WithoutBraces));
+  Task *task = new Task(title, description, location, dueDate, timestamp, this);
+  task->setProperty("id", QUuid::createUuid().toString(QUuid::WithoutBraces));
   observeTask(task);
   m_tasks.append(task);
   emit tasksChanged();
@@ -182,14 +212,11 @@ double hourFromDateTime(const QDateTime &dateTime) {
 
 } // namespace
 
-Event *CalendarController::addEvent(const QString &title,
-                                    const QString &description,
-                                    const QString &location,
-                                    const QDateTime &startDateTime,
-                                    const QDateTime &endDateTime,
-                                    const QString &categoryId,
-                                    const QString &categoryName,
-                                    const QString &dueDate) {
+Event *CalendarController::addEvent(
+    const QString &title, const QString &description, const QString &location,
+    const QDateTime &startDateTime, const QDateTime &endDateTime,
+    const QString &categoryId, const QString &categoryName,
+    const QString &dueDate) {
   QList<Timestamp> timestamps;
   if (startDateTime.isValid() && endDateTime.isValid()) {
     timestamps.append(Timestamp(startDateTime, endDateTime));
@@ -199,8 +226,7 @@ Event *CalendarController::addEvent(const QString &title,
       new Event(title, description, location, timestamps, startDateTime.date(),
                 hourFromDateTime(startDateTime), hourFromDateTime(endDateTime),
                 categoryId, categoryName, dueDate, this);
-  event->setProperty("id",
-                     QUuid::createUuid().toString(QUuid::WithoutBraces));
+  event->setProperty("id", QUuid::createUuid().toString(QUuid::WithoutBraces));
 
   m_events.append(event);
   emit eventsChanged();
@@ -280,16 +306,6 @@ QVariantList CalendarController::events() const {
   return list;
 }
 
-QVariantMap CalendarController::authHeaders() const {
-  QVariantMap headers;
-  const QString token = auth.getTokenFromCache();
-  if (!token.isEmpty()) {
-    headers.insert(QStringLiteral("Authorization"),
-                   QStringLiteral("Bearer ") + token);
-  }
-  return headers;
-}
-
 QString CalendarController::buildUrl(
     const QString &endpoint,
     const QList<QPair<QString, QString>> &queryParams) const {
@@ -318,8 +334,7 @@ void CalendarController::sendTaskCreated(Task *task) const {
   payload.insert(QStringLiteral("description"), task->description());
   payload.insert(QStringLiteral("location"), task->location());
   if (task->dueDate().isValid()) {
-    payload.insert(QStringLiteral("dueDate"),
-                   toIsoString(task->dueDate()));
+    payload.insert(QStringLiteral("dueDate"), toIsoString(task->dueDate()));
   }
 
   const Timestamp ts = task->timestamp();
@@ -327,9 +342,9 @@ void CalendarController::sendTaskCreated(Task *task) const {
     payload.insert(QStringLiteral("timestamp"), timestampToJson(ts));
   }
 
-  HTTP::getInstance().POST(
+  HTTP::getInstance().makeAuthorizedPOST(
       buildUrl(QStringLiteral("calendar/task")),
-      QJsonDocument(payload).toJson(QJsonDocument::Compact), authHeaders());
+      QJsonDocument(payload).toJson(QJsonDocument::Compact));
 }
 
 void CalendarController::sendTaskUpdated(Task *task) const {
@@ -347,8 +362,7 @@ void CalendarController::sendTaskUpdated(Task *task) const {
   payload.insert(QStringLiteral("description"), task->description());
   payload.insert(QStringLiteral("location"), task->location());
   if (task->dueDate().isValid()) {
-    payload.insert(QStringLiteral("dueDate"),
-                   toIsoString(task->dueDate()));
+    payload.insert(QStringLiteral("dueDate"), toIsoString(task->dueDate()));
   } else {
     payload.insert(QStringLiteral("dueDate"), QJsonValue());
   }
@@ -360,28 +374,26 @@ void CalendarController::sendTaskUpdated(Task *task) const {
     payload.insert(QStringLiteral("timestamp"), QJsonValue());
   }
 
-  HTTP::getInstance().PATCH(
+  HTTP::getInstance().makeAuthorizedPATCH(
       buildUrl(QStringLiteral("calendar/task"),
                {{QStringLiteral("taskId"), taskId}}),
-      QJsonDocument(payload).toJson(QJsonDocument::Compact), authHeaders());
+      QJsonDocument(payload).toJson(QJsonDocument::Compact));
 }
 
 void CalendarController::sendTaskDeleted(const QString &taskId) const {
   if (taskId.isEmpty() || m_activeCalendarId.isEmpty()) {
     return;
   }
-  HTTP::getInstance().DELETE(
-      buildUrl(QStringLiteral("calendar/task"),
-               {{QStringLiteral("taskId"), taskId}}),
-      authHeaders());
+  HTTP::getInstance().makeAuthorizedDELETE(buildUrl(
+      QStringLiteral("calendar/task"), {{QStringLiteral("taskId"), taskId}}));
 }
 
 void CalendarController::sendTasksCleared() const {
   if (m_activeCalendarId.isEmpty()) {
     return;
   }
-  HTTP::getInstance().DELETE(buildUrl(QStringLiteral("calendar/task")),
-                             authHeaders());
+  HTTP::getInstance().makeAuthorizedDELETE(
+      buildUrl(QStringLiteral("calendar/task")));
 }
 
 void CalendarController::sendEventCreated(Event *event) const {
@@ -395,8 +407,7 @@ void CalendarController::sendEventCreated(Event *event) const {
   payload.insert(QStringLiteral("description"), event->description());
   payload.insert(QStringLiteral("location"), event->location());
   if (event->date().isValid()) {
-    payload.insert(QStringLiteral("date"),
-                   event->date().toString(Qt::ISODate));
+    payload.insert(QStringLiteral("date"), event->date().toString(Qt::ISODate));
   }
   payload.insert(QStringLiteral("startHour"), event->startHour());
   payload.insert(QStringLiteral("endHour"), event->endHour());
@@ -412,27 +423,26 @@ void CalendarController::sendEventCreated(Event *event) const {
   payload.insert(QStringLiteral("timestamps"),
                  timestampsToJson(event->timestamps()));
 
-  HTTP::getInstance().POST(
+  HTTP::getInstance().makeAuthorizedPOST(
       buildUrl(QStringLiteral("calendar/event")),
-      QJsonDocument(payload).toJson(QJsonDocument::Compact), authHeaders());
+      QJsonDocument(payload).toJson(QJsonDocument::Compact));
 }
 
 void CalendarController::sendEventDeleted(const QString &eventId) const {
   if (eventId.isEmpty() || m_activeCalendarId.isEmpty()) {
     return;
   }
-  HTTP::getInstance().DELETE(
+  HTTP::getInstance().makeAuthorizedDELETE(
       buildUrl(QStringLiteral("calendar/event"),
-               {{QStringLiteral("eventId"), eventId}}),
-      authHeaders());
+               {{QStringLiteral("eventId"), eventId}}));
 }
 
 void CalendarController::sendEventsCleared() const {
   if (m_activeCalendarId.isEmpty()) {
     return;
   }
-  HTTP::getInstance().DELETE(buildUrl(QStringLiteral("calendar/event")),
-                             authHeaders());
+  HTTP::getInstance().makeAuthorizedDELETE(
+      buildUrl(QStringLiteral("calendar/event")));
 }
 
 void CalendarController::observeTask(Task *task) {

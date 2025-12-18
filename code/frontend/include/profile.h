@@ -7,12 +7,10 @@
 #include <QString>
 #include <QVariantList>
 #include <QtQml>
-#include <cache.h>
-
+#include <config.h>
 class Profile : public QObject {
   Q_OBJECT
   QML_ELEMENT
-  Cache cache;
 
 public:
   explicit Profile(QObject *parent = nullptr);

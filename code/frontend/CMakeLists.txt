@@ -11,8 +11,12 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(appMinato
     main.cpp
-
+    ui/components/componentsplugin_init.cpp
+    ui/themes/themesplugin_init.cpp
+    ui/pages/pagesplugin_init.cpp
 )
+
+
 
 
 qt_add_qml_module(appMinato
@@ -22,8 +26,6 @@ qt_add_qml_module(appMinato
         Main.qml
 
     SOURCES
-        utils/cache.cpp
-        include/cache.h
         features/auth/auth.cpp
         utils/http.cpp
         include/auth.h
@@ -32,14 +34,19 @@ qt_add_qml_module(appMinato
         state/appState.cpp
         include/calendarController.h
         features/calendar/calendarController.cpp
-        include/event.h
         features/calendar/event.cpp
-        include/task.h
         features/calendar/task.cpp
-        include/timestamp.h
         features/calendar/timestamp.cpp
+        include/event.h
+        include/task.h
+        include/timestamp.h
         include/profile.h
+        include/jwtDecoder.h
+        include/config.h
+        utils/jwtDecoder.cpp
         features/profile/profile.cpp
+        config/config.cpp
+        
 
 )
 
@@ -69,7 +76,7 @@ set_target_properties(appMinato PROPERTIES
 )
 
 target_link_libraries(appMinato
-    PRIVATE Qt6::Quick componentsplugin themesplugin pagesplugin Qt6::Network
+    PRIVATE Qt6::Quick componentsplugin themesplugin pagesplugin componentsplugin_init themesplugin_init pagesplugin_init Qt6::Network
 )
 
 include(GNUInstallDirs)

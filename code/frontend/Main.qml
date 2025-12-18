@@ -65,4 +65,12 @@ Window {
 
     }
 
+    Component {
+        id: recoveryPage
+
+        Recovery {
+        }
+
+    }
+
 }

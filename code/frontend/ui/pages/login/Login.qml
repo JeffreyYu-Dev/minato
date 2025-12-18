@@ -199,6 +199,33 @@ Item {
 
             }
 
+            Row {
+                spacing: Themes.m_1
+                anchors.horizontalCenter: parent.horizontalCenter
+
+
+                CustomText {
+                    text: qsTr("Forgot password?")
+                    color: Themes.subtext1
+                    horizontalAlignment: Text.AlignHCenter
+
+                    font {
+                        underline: true
+                        pointSize: Themes.text_sm
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            windowManager.push(recoveryPage);
+                        }
+                    }
+
+                }
+
+            }
+
         }
 
     }

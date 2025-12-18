@@ -1,10 +1,10 @@
 #ifndef EVENT_H
 #define EVENT_H
 
-#include <QObject>
 #include <QDate>
 #include <QDateTime>
 #include <QList>
+#include <QObject>
 #include <QString>
 #include <QtQml>
 
@@ -15,15 +15,22 @@ class Event : public QObject {
   QML_ELEMENT
 
   Q_PROPERTY(QString title READ title WRITE setTitle NOTIFY titleChanged)
-  Q_PROPERTY(QString description READ description WRITE setDescription NOTIFY descriptionChanged)
-  Q_PROPERTY(QString location READ location WRITE setLocation NOTIFY locationChanged)
-  Q_PROPERTY(QList<Timestamp> timestamps READ timestamps NOTIFY timestampsChanged)
+  Q_PROPERTY(QString description READ description WRITE setDescription NOTIFY
+                 descriptionChanged)
+  Q_PROPERTY(
+      QString location READ location WRITE setLocation NOTIFY locationChanged)
+  Q_PROPERTY(
+      QList<Timestamp> timestamps READ timestamps NOTIFY timestampsChanged)
   Q_PROPERTY(QDate date READ date WRITE setDate NOTIFY dateChanged)
-  Q_PROPERTY(double startHour READ startHour WRITE setStartHour NOTIFY startHourChanged)
+  Q_PROPERTY(double startHour READ startHour WRITE setStartHour NOTIFY
+                 startHourChanged)
   Q_PROPERTY(double endHour READ endHour WRITE setEndHour NOTIFY endHourChanged)
-  Q_PROPERTY(QString categoryId READ categoryId WRITE setCategoryId NOTIFY categoryIdChanged)
-  Q_PROPERTY(QString categoryName READ categoryName WRITE setCategoryName NOTIFY categoryNameChanged)
-  Q_PROPERTY(QString dueDate READ dueDate WRITE setDueDate NOTIFY dueDateChanged)
+  Q_PROPERTY(QString categoryId READ categoryId WRITE setCategoryId NOTIFY
+                 categoryIdChanged)
+  Q_PROPERTY(QString categoryName READ categoryName WRITE setCategoryName NOTIFY
+                 categoryNameChanged)
+  Q_PROPERTY(
+      QString dueDate READ dueDate WRITE setDueDate NOTIFY dueDateChanged)
 
 public:
   explicit Event(QObject *parent = nullptr);
@@ -33,8 +40,7 @@ public:
         const QDate &date = QDate(), double startHour = 0.0,
         double endHour = 0.0, const QString &categoryId = QString(),
         const QString &categoryName = QString(),
-        const QString &dueDate = QString(),
-        QObject *parent = nullptr);
+        const QString &dueDate = QString(), QObject *parent = nullptr);
 
   QString title() const;
   QString description() const;

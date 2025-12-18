@@ -1,3 +1,4 @@
+import Minato 1.0
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -26,6 +27,223 @@ Item {
     }
     width: parent.width
     height: text.implicitHeight
+
+    CalendarController {
+        id: calendarController
+
+        onRenameCategorySuccess: (success) => {
+            if (success) {
+                renameCategoryPopup.close();
+            }
+        }
+
+        onUpdateCategoryColourSuccess: (success) => {
+            if (success) {
+                changeColourPopup.close();
+            }
+        }
+
+        onDeleteCategorySuccess: (success) => {
+            if (success) {
+                deleteCategoryPopup.close();
+            }
+        }
+    }
+
+    Modal {
+        id: renameCategoryPopup
+
+        property string newName: name
+
+        width: Math.min(parent.width * 0.4, 600)
+
+        onAboutToShow: {
+            newName = name;
+            renameInput.text = name;
+            renameInput.forceActiveFocus();
+        }
+
+        onClosed: {
+            newName = name;
+            renameInput.text = name;
+        }
+
+        ColumnLayout {
+            width: parent.width
+            spacing: Themes.m_4
+
+            Column {
+                Layout.fillWidth: true
+                spacing: Themes.m_2
+
+                Label {
+                    width: parent.width
+                    text: qsTr("Rename Category")
+                    font.family: Themes.defaultFont
+                    font.pointSize: Themes.text_base
+                    color: Themes.text
+                    font.weight: Themes.font_bold
+                }
+
+                TextField {
+                    id: renameInput
+
+                    width: parent.width
+                    text: name
+                    placeholderText: qsTr("Category name")
+                    font.family: Themes.defaultFont
+                    font.pointSize: Themes.text_base
+                    color: Themes.lavender
+                    padding: Themes.p_2
+                    placeholderTextColor: Themes.subtext0
+                    onTextEdited: (text) => {
+                        renameCategoryPopup.newName = this.text;
+                    }
+
+                    background: Rectangle {
+                        radius: Themes.rounded_sm
+                        border.color: Themes.surface0
+                        color: "transparent"
+                    }
+                }
+            }
+
+            RowLayout {
+                spacing: Themes.m_2
+
+                CustomButton {
+                    text: "Rename"
+                    enabled: renameCategoryPopup.newName && renameCategoryPopup.newName !== name
+                    onClicked: {
+                        calendarController.renameCategory(calendarId, categoryId, renameCategoryPopup.newName);
+                    }
+                }
+
+                CustomButton {
+                    text: "Cancel"
+                    onClicked: {
+                        renameCategoryPopup.close();
+                    }
+                }
+            }
+        }
+    }
+
+    Modal {
+        id: changeColourPopup
+
+        property color selectedColour: colour ? Qt.color(colour) : Themes.getColourPalette()[0]
+
+        width: Math.min(parent.width * 0.4, 600)
+
+        onAboutToShow: {
+            selectedColour = colour ? Qt.color(colour) : Themes.getColourPalette()[0];
+        }
+
+        onClosed: {
+            selectedColour = colour ? Qt.color(colour) : Themes.getColourPalette()[0];
+        }
+
+        ColumnLayout {
+            width: parent.width
+            spacing: Themes.m_4
+
+            Column {
+                Layout.fillWidth: true
+                spacing: Themes.m_2
+
+                Label {
+                    text: qsTr("Change Colour")
+                    font.family: Themes.defaultFont
+                    font.pointSize: Themes.text_base
+                    color: Themes.text
+                    font.weight: Themes.font_bold
+                }
+
+                Row {
+                    spacing: Themes.m_2
+
+                    Repeater {
+                        model: Themes.getColourPalette()
+
+                        Rectangle {
+                            width: Themes.w_4
+                            height: Themes.h_4
+                            radius: Themes.rounded_full
+                            color: changeColourPopup.selectedColour === modelData ? modelData : Qt.rgba(modelData.r, modelData.g, modelData.b, 0.2)
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    changeColourPopup.selectedColour = modelData;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            RowLayout {
+                spacing: Themes.m_2
+
+                CustomButton {
+                    text: "Change"
+                    enabled: {
+                        var currentColour = colour ? Qt.color(colour) : Themes.getColourPalette()[0];
+                        return changeColourPopup.selectedColour.toString() !== currentColour.toString();
+                    }
+                    onClicked: {
+                        calendarController.updateCategoryColour(calendarId, categoryId, changeColourPopup.selectedColour);
+                    }
+                }
+
+                CustomButton {
+                    text: "Cancel"
+                    onClicked: {
+                        changeColourPopup.close();
+                    }
+                }
+            }
+        }
+    }
+
+    Modal {
+        id: deleteCategoryPopup
+
+        width: Math.min(parent.width * 0.4, 600)
+
+        ColumnLayout {
+            width: parent.width
+            spacing: Themes.m_4
+
+            CustomText {
+                Layout.fillWidth: true
+                text: qsTr("Are you sure you want to delete this category?")
+                font.pointSize: Themes.text_base
+                color: Themes.text
+                wrapMode: Text.Wrap
+            }
+
+            RowLayout {
+                spacing: Themes.m_2
+
+                CustomButton {
+                    text: "Delete"
+                    onClicked: {
+                        calendarController.deleteCategory(calendarId, categoryId);
+                    }
+                }
+
+                CustomButton {
+                    text: "Cancel"
+                    onClicked: {
+                        deleteCategoryPopup.close();
+                    }
+                }
+            }
+        }
+    }
 
     Rectangle {
         id: background
@@ -71,14 +289,23 @@ Item {
 
         DropDownItem {
             buttonText: "Rename"
+            onMenuItemClicked: () => {
+                renameCategoryPopup.open();
+            }
         }
 
         DropDownItem {
             buttonText: "Change Colour"
+            onMenuItemClicked: () => {
+                changeColourPopup.open();
+            }
         }
 
         DropDownItem {
             buttonText: "Delete"
+            onMenuItemClicked: () => {
+                deleteCategoryPopup.open();
+            }
         }
 
     }

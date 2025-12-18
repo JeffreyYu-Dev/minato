@@ -1,20 +1,34 @@
 #ifndef calendarController_H
 #define calendarController_H
 
-#include <QObject>
 #include <QDateTime>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QList>
+#include <QMetaType>
+#include <QObject>
 #include <QPair>
 #include <QString>
+#include <QTime>
+#include <QUrl>
+#include <QUrlQuery>
+#include <QUuid>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtQml>
 
+#include <utility>
+
 #include <auth.h>
 
 #include "event.h"
-#include "task.h"
 #include "timestamp.h"
+#include <event.h>
+#include <http.h>
+#include <task.h>
+#include <timestamp.h>
+
 // create calendar
 // create category under calendar
 // delete calendar
@@ -32,14 +46,18 @@ public:
   CalendarController();
   ~CalendarController() override;
 
-  void getCalendar(QString calendarId);
+  // void getCalendar(QString calendarId);
 
   Q_INVOKABLE void createCategory(QString calendarId, QString name,
                                   QString colour);
+  Q_INVOKABLE void renameCategory(QString calendarId, QString categoryId,
+                                  QString newName);
+  Q_INVOKABLE void updateCategoryColour(QString calendarId, QString categoryId,
+                                        QString newColour);
+  Q_INVOKABLE void deleteCategory(QString calendarId, QString categoryId);
 
   Q_INVOKABLE Task *addTask(const QString &title, const QString &description,
-                            const QString &location,
-                            const QDateTime &dueDate,
+                            const QString &location, const QDateTime &dueDate,
                             const Timestamp &timestamp = Timestamp());
   Q_INVOKABLE bool removeTask(Task *task);
   Q_INVOKABLE bool removeTaskAt(int index);
@@ -47,8 +65,7 @@ public:
   Q_INVOKABLE int taskCount() const;
   Q_INVOKABLE Task *taskAt(int index) const;
 
-  Q_INVOKABLE Event *addEvent(const QString &title,
-                              const QString &description,
+  Q_INVOKABLE Event *addEvent(const QString &title, const QString &description,
                               const QString &location,
                               const QDateTime &startDateTime,
                               const QDateTime &endDateTime,
@@ -67,6 +84,9 @@ public:
 
 signals:
   void createCategorySuccess(bool success);
+  void renameCategorySuccess(bool success);
+  void updateCategoryColourSuccess(bool success);
+  void deleteCategorySuccess(bool success);
   void tasksChanged();
   void eventsChanged();
 
@@ -75,9 +95,9 @@ private:
   QList<Event *> m_events;
   QString m_activeCalendarId;
 
-  QVariantMap authHeaders() const;
-  QString buildUrl(const QString &endpoint,
-                   const QList<QPair<QString, QString>> &queryParams = {}) const;
+  QString
+  buildUrl(const QString &endpoint,
+           const QList<QPair<QString, QString>> &queryParams = {}) const;
   void sendTaskCreated(Task *task) const;
   void sendTaskUpdated(Task *task) const;
   void sendTaskDeleted(const QString &taskId) const;

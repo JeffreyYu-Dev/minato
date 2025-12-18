@@ -12,6 +12,7 @@ qt_add_qml_module(pages
         login/Login.qml
         main/calendar/CustomCalendar.qml
         register/Register.qml
+        recovery/Recovery.qml
         main/calendar/views/week/Week.qml
         main/calendar/views/day/Day.qml
         main/sidebar/SidebarCalendar.qml

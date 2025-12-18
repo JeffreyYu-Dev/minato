@@ -1,16 +1,6 @@
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <appState.h>
+
 #include <auth.h>
-#include <cache.h>
-#include <http.h>
-#include <qdebug.h>
-
-void Auth::storeTokens(const QString &authToken, const QString &refreshToken) {
-  cache.setItem("token", authToken);
-  cache.setItem("refreshToken", refreshToken);
-}
-
+#include <config.h>
 
 Auth::Auth(QObject *parent) : QObject(parent) {}
 
@@ -35,7 +25,7 @@ void Auth::signIn(QString username, QString password) {
             QString refreshToken = jwt.value("refreshToken").toString();
 
             qDebug() << "Storing tokens from login";
-            Auth::storeTokens(token, refreshToken);
+            Config::storeTokens(token, refreshToken);
 
             //   store user in app state
             AppState::instance()->setUser(response["session"].toMap());
@@ -71,7 +61,7 @@ void Auth::signUp(QString username, QString password, QString firstname,
             QString refreshToken = jwt.value("refreshToken").toString();
 
             qDebug() << "Storing tokens from signup";
-            Auth::storeTokens(token, refreshToken);
+            Config::storeTokens(token, refreshToken);
 
             //   store user in app state
 
@@ -90,29 +80,19 @@ void Auth::logout() {
   // delete from database session?
   Auth::deleteTokensFromCache();
 
+  // TODO: tell the backend
+
   emit logoutSuccess(true);
 }
 
-QString Auth::getTokenFromCache() {
-  QString token = cache.getItem("token").toString();
-  qDebug() << "Retrieved auth token from cache:" << token;
-  return token;
-}
-
-QString Auth::getRefreshTokenFromCache() {
-  QString refreshToken = cache.getItem("refreshToken").toString();
-  qDebug() << "Retrieved refresh token from cache:" << refreshToken;
-  return refreshToken;
-}
-
 void Auth::deleteTokensFromCache() {
-  cache.removeItem("token");
-  cache.removeItem("refreshToken");
+  Config::removeAccessToken();
+  Config::removeRefreshToken();
   qDebug() << "Deleted auth token from cache";
 }
 
 void Auth::autoLogin() {
-  QString refreshToken = Auth::getRefreshTokenFromCache();
+  QString refreshToken = Config::getRefreshToken();
 
   if (refreshToken.isEmpty()) {
     qDebug() << "No refresh token found in cache. Auto-login failed.";
@@ -145,5 +125,25 @@ void Auth::autoLogin() {
   //   need to check if the refresh token is valid after 30 days
 }
 
-// to get a new token using refresh token
-void Auth::token() {}
+// takes in recovery code and change password
+void Auth::useRecoveryCode(QString username, QString recoveryCode,
+                           QString newPassword) {
+  QJsonObject json;
+  json["username"] = username;
+  json["recoveryCode"] = recoveryCode;
+  json["newPassword"] = newPassword;
+
+  QJsonDocument doc(json);
+  QByteArray data = doc.toJson();
+
+  QString url = Config::getApiUrl() + "/auth/password-recovery";
+  HTTP::getInstance().POST(url, data);
+
+  connect(
+      &HTTP::getInstance(), &HTTP::postRequestFinished, this,
+      [this](const QVariantMap &response, int statusCode) {
+        bool success = response.value("success").toBool() && statusCode == 200;
+        emit recoverySuccess(success);
+      },
+      Qt::SingleShotConnection);
+}

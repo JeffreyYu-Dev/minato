@@ -4,14 +4,76 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QObject>
 #include <QString>
 #include <QUrl>
+#include <config.h>
 #include <http.h>
+#include <jwtDecoder.h>
+#include <qdebug.h>
+#include <utility>
 
 QVariantMap jsonToMap(const QByteArray &json) {
   QJsonDocument doc = QJsonDocument::fromJson(json);
   QJsonObject obj = doc.object();
   return obj.toVariantMap();
+}
+
+void getNewTokens(
+    const QString &refreshToken,
+    std::function<void(const QString &, const QString &)> callback) {
+  QString url = Config::getApiUrl() + "/auth/token";
+
+  HTTP &http = HTTP::getInstance();
+
+  QJsonObject json;
+  json["refreshToken"] = refreshToken;
+  QJsonDocument doc(json);
+  QByteArray data = doc.toJson();
+
+  // Connect to POST signal, not GET
+  QObject::connect(
+      &http, &HTTP::postRequestFinished, &http,
+      [callback](const QVariantMap &response, int statusCode) {
+        QString accessToken = response["token"].toString();
+        QString refreshToken = response["refreshToken"].toString();
+        qDebug() << accessToken;
+        callback(accessToken, refreshToken);
+      },
+      Qt::SingleShotConnection);
+
+  http.POST(url, data);
+}
+// validate the session
+void validateSession(const QString &token, std::function<void()> onReady) {
+  qDebug() << "validating!";
+  jwtDecoder decoder;
+
+  bool expired = decoder.isTokenExpired(token);
+
+  if (!expired) {
+    qDebug() << "token not expired";
+    onReady(); // Token is good, proceed immediately
+    return;
+  }
+
+  qDebug() << "token is expired";
+
+  QString refreshToken = Config::getRefreshToken();
+
+  if (decoder.isTokenExpired(refreshToken)) {
+    qDebug() << "refresh token is expired";
+    // Handle this case - maybe redirect to login?
+    return;
+  }
+
+  // Wait for tokens to refresh, THEN call onReady
+  getNewTokens(refreshToken, [onReady](const QString &accessToken,
+                                       const QString &refreshToken) {
+    Config::storeTokens(accessToken, refreshToken);
+    qDebug() << "Tokens refreshed, now ready";
+    onReady(); // NOW proceed with the request
+  });
 }
 
 HTTP::HTTP() : QObject(nullptr) {
@@ -136,5 +198,56 @@ void HTTP::PATCH(const QString &url, const QByteArray &data,
       emit patchRequestError(map, statusCode);
     }
     res->deleteLater();
+  });
+}
+void HTTP::makeAuthorizedGET(const QString &url) {
+  QString token = Config::getAccessToken();
+
+  validateSession(token, [this, url]() {
+    QString freshToken = Config::getAccessToken();
+
+    QVariantMap headers;
+    headers["Authorization"] = "Bearer " + freshToken;
+
+    GET(url, headers);
+  });
+}
+
+void HTTP::makeAuthorizedPOST(const QString &url, const QByteArray &data) {
+  QString token = Config::getAccessToken();
+
+  validateSession(token, [this, url, data]() {
+    QString freshToken = Config::getAccessToken();
+
+    QVariantMap headers;
+    headers["Authorization"] = "Bearer " + freshToken;
+
+    POST(url, data, headers);
+  });
+}
+
+void HTTP::makeAuthorizedDELETE(const QString &url) {
+  QString token = Config::getAccessToken();
+
+  validateSession(token, [this, url]() {
+    QString freshToken = Config::getAccessToken();
+
+    QVariantMap headers;
+    headers["Authorization"] = "Bearer " + freshToken;
+
+    DELETE(url, headers);
+  });
+}
+
+void HTTP::makeAuthorizedPATCH(const QString &url, const QByteArray &data) {
+  QString token = Config::getAccessToken();
+
+  validateSession(token, [this, url, data]() {
+    QString freshToken = Config::getAccessToken();
+
+    QVariantMap headers;
+    headers["Authorization"] = "Bearer " + freshToken;
+
+    PATCH(url, data, headers);
   });
 }

@@ -2,15 +2,20 @@
 #ifndef AUTH_H
 #define AUTH_H
 
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QObject>
+
 #include <QString>
 #include <QtQml>
-#include <cache.h>
+#include <appState.h>
+#include <config.h>
+#include <http.h>
+#include <qdebug.h>
 
 class Auth : public QObject {
   Q_OBJECT
   QML_ELEMENT
-  Cache cache;
 
 private:
   void storeTokens(const QString &authToken, const QString &refreshToken);
@@ -23,15 +28,16 @@ public:
   Q_INVOKABLE void signIn(QString username, QString password);
   Q_INVOKABLE void logout();
   Q_INVOKABLE void autoLogin();
+  Q_INVOKABLE void useRecoveryCode(QString username, QString recoveryCode,
+                                   QString newPassword);
 
   void token();
-  QString getTokenFromCache();
-  QString getRefreshTokenFromCache();
 
 signals:
   void loginSuccess(bool success);
   void signUpSuccess(bool success);
   void logoutSuccess(bool success);
+  void recoverySuccess(bool success);
 };
 
 #endif

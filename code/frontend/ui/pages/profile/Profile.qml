@@ -8,7 +8,7 @@ import themes 1.0
 Item {
     property var user: AppState.user
     property var availableThemes: ["Latte", "Frappe", "Macchiato", "Mocha"]
-    property var recoveryCodes: ["ABC123", "DEF456", "GHI789", "JKL012", "MNO345", "PQR678", "STU901", "VWX234"]
+    property var recoveryCodes
 
     anchors.fill: parent
 
@@ -65,12 +65,8 @@ Item {
         }
         onRecoveryCodesFetched: function(codes) {
             console.log("Recovery codes fetched:", codes);
-            // Convert codes to string array for display
-            var codeStrings = [];
-            for (var i = 0; i < codes.length; i++) {
-                codeStrings.push(String(codes[i]));
-            }
-            recoveryCodes = codeStrings;
+            // Keep the objects so we can access code and used properties
+            recoveryCodes = codes;
         }
         onRecoveryCodesError: function(error) {
             console.error("Error fetching recovery codes:", error);
@@ -932,7 +928,6 @@ Item {
             }
 
             // Recovery codes grid
-            // TODO: FIX THE DATA HERE
             GridLayout {
                 Layout.fillWidth: true
                 columns: 2
@@ -951,12 +946,12 @@ Item {
                         border.width: 1
 
                         CustomText {
-                            text: modelData.code
+                            text: modelData ? (modelData["code"] || "") : ""
                             anchors.centerIn: parent
                             font.pointSize: Themes.text_base
                             font.family: "monospace"
-                            font.strikeout: modelData.used
-                            opacity: modelData.used ? 0.3 : 1
+                            font.strikeout: modelData ? (modelData["used"] === true) : false
+                            opacity: (modelData && modelData["used"] === true) ? 0.3 : 1
                         }
 
                     }
