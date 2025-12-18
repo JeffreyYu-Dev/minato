@@ -39,34 +39,9 @@ ColumnLayout {
 
         property int currentYear: yearView.displayedDate.getFullYear()
 
-        function previousYear() {
-            var newDate = new Date(yearView.displayedDate);
-            newDate.setFullYear(newDate.getFullYear() - 1);
-            yearView.displayedDate = newDate;
-        }
-
-        function nextYear() {
-            var newDate = new Date(yearView.displayedDate);
-            newDate.setFullYear(newDate.getFullYear() + 1);
-            yearView.displayedDate = newDate;
-        }
 
         Layout.fillWidth: true
         Layout.preferredHeight: Themes.h_12
-
-        // Previous year button
-        CustomButton {
-            text: "‹"
-            Layout.preferredWidth: Themes.w_12
-            Layout.preferredHeight: Themes.h_12
-            onClicked: yearHeader.previousYear()
-
-            background: Rectangle {
-                color: parent.hovered ? Themes.surface1 : Themes.surface0
-                radius: Themes.rounded_sm
-            }
-
-        }
 
         CustomText {
             text: yearHeader.currentYear.toString()
@@ -77,20 +52,6 @@ ColumnLayout {
             font {
                 pointSize: Themes.text_xl
                 bold: true
-            }
-
-        }
-
-        // Next year button
-        CustomButton {
-            text: "›"
-            Layout.preferredWidth: Themes.w_12
-            Layout.preferredHeight: Themes.h_12
-            onClicked: yearHeader.nextYear()
-
-            background: Rectangle {
-                color: parent.hovered ? Themes.surface1 : Themes.surface0
-                radius: Themes.rounded_sm
             }
 
         }

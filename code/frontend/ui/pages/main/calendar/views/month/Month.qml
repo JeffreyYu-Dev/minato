@@ -54,34 +54,9 @@ ColumnLayout {
             return months[month];
         }
 
-        function previousMonth() {
-            var newDate = new Date(monthView.displayedDate);
-            newDate.setMonth(newDate.getMonth() - 1);
-            monthView.displayedDate = newDate;
-        }
-
-        function nextMonth() {
-            var newDate = new Date(monthView.displayedDate);
-            newDate.setMonth(newDate.getMonth() + 1);
-            monthView.displayedDate = newDate;
-        }
 
         Layout.fillWidth: true
         Layout.preferredHeight: Themes.h_12
-
-        // Previous month button
-        CustomButton {
-            text: "‹"
-            Layout.preferredWidth: Themes.w_12
-            Layout.preferredHeight: Themes.h_12
-            onClicked: monthHeader.previousMonth()
-
-            background: Rectangle {
-                color: parent.hovered ? Themes.surface1 : Themes.surface0
-                radius: Themes.rounded_sm
-            }
-
-        }
 
         MouseArea {
             Layout.fillWidth: true
@@ -100,20 +75,6 @@ ColumnLayout {
                     bold: true
                 }
 
-            }
-
-        }
-
-        // Next month button
-        CustomButton {
-            text: "›"
-            Layout.preferredWidth: Themes.w_12
-            Layout.preferredHeight: Themes.h_12
-            onClicked: monthHeader.nextMonth()
-
-            background: Rectangle {
-                color: parent.hovered ? Themes.surface1 : Themes.surface0
-                radius: Themes.rounded_sm
             }
 
         }

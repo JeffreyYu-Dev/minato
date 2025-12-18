@@ -183,17 +183,6 @@ ColumnLayout {
             return months[month];
         }
 
-        function previousWeek() {
-            var newDate = new Date(week.displayedDate);
-            newDate.setDate(newDate.getDate() - 7);
-            week.displayedDate = newDate;
-        }
-
-        function nextWeek() {
-            var newDate = new Date(week.displayedDate);
-            newDate.setDate(newDate.getDate() + 7);
-            week.displayedDate = newDate;
-        }
 
         Layout.fillWidth: true
         spacing: 0
@@ -204,65 +193,33 @@ ColumnLayout {
             Layout.fillHeight: true
         }
 
-        // Centered month navigation
-        RowLayout {
+        // Centered month display (no navigation buttons)
+        MouseArea {
             Layout.fillWidth: true
             Layout.preferredHeight: Themes.h_12
             Layout.alignment: Qt.AlignHCenter
-
-            CustomButton {
-                text: "‹"
-                Layout.preferredWidth: Themes.w_12
-                Layout.preferredHeight: Themes.h_12
-                onClicked: header.previousWeek()
-
-                background: Rectangle {
-                    color: parent.hovered ? Themes.surface1 : Themes.surface0
-                    radius: Themes.rounded_sm
-                }
-
+            onClicked: {
+                week.monthClicked(weekDayHeader.currentDate);
             }
+            cursorShape: Qt.PointingHandCursor
 
-            MouseArea {
-                Layout.fillWidth: true
-                Layout.preferredHeight: Themes.h_12
-                onClicked: {
-                    week.monthClicked(weekDayHeader.currentDate);
+            CustomText {
+                text: header.getMonth(weekDayHeader.currentDate.getMonth()) + " " + weekDayHeader.currentDate.getFullYear()
+                color: Themes.lavender
+                anchors.centerIn: parent
+                horizontalAlignment: Text.AlignHCenter
+
+                font {
+                    pointSize: Themes.text_base
+                    bold: true
                 }
-                cursorShape: Qt.PointingHandCursor
 
-                CustomText {
-                    text: header.getMonth(weekDayHeader.currentDate.getMonth()) + " " + weekDayHeader.currentDate.getFullYear()
-                    color: Themes.lavender
+                Rectangle {
                     anchors.centerIn: parent
-                    horizontalAlignment: Text.AlignHCenter
-
-                    font {
-                        pointSize: Themes.text_base
-                        bold: true
-                    }
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: parent.width + Themes.w_2
-                        height: Themes.h_6 + Themes.h_1
-                        color: Qt.rgba(Themes.lavender.r, Themes.lavender.g, Themes.lavender.b, 0.3)
-                        radius: Themes.rounded_full
-                    }
-
-                }
-
-            }
-
-            CustomButton {
-                text: "›"
-                Layout.preferredWidth: Themes.w_12
-                Layout.preferredHeight: Themes.h_12
-                onClicked: header.nextWeek()
-
-                background: Rectangle {
-                    color: parent.hovered ? Themes.surface1 : Themes.surface0
-                    radius: Themes.rounded_sm
+                    width: parent.width + Themes.w_2
+                    height: Themes.h_6 + Themes.h_1
+                    color: Qt.rgba(Themes.lavender.r, Themes.lavender.g, Themes.lavender.b, 0.3)
+                    radius: Themes.rounded_full
                 }
 
             }
@@ -286,6 +243,11 @@ ColumnLayout {
         property var weekDates: getWeekDates(currentDate)
         // Get today's date for comparison
         property var today: new Date()
+
+        onCurrentDateChanged: {
+            weekDayNumbers = getWeekDayNumbers(currentDate);
+            weekDates = getWeekDates(currentDate);
+        }
 
         function getWeekStart(date) {
             var d = new Date(date);

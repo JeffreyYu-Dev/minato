@@ -14,6 +14,15 @@ Item {
 
     anchors.fill: parent
 
+    // Ensure date is valid when view changes
+    onCurrentViewChanged: {
+        // Force update all views when switching
+        if (displayedDate) {
+            var date = new Date(displayedDate);
+            displayedDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds());
+        }
+    }
+
     CalendarController {
         id: sharedCalendarController
     }

@@ -188,17 +188,6 @@ ColumnLayout {
             return days[day];
         }
 
-        function previousDay() {
-            var newDate = new Date(day.displayedDate);
-            newDate.setDate(newDate.getDate() - 1);
-            day.displayedDate = newDate;
-        }
-
-        function nextDay() {
-            var newDate = new Date(day.displayedDate);
-            newDate.setDate(newDate.getDate() + 1);
-            day.displayedDate = newDate;
-        }
 
         Layout.fillWidth: true
         spacing: 0
@@ -209,83 +198,51 @@ ColumnLayout {
             Layout.fillHeight: true
         }
 
-        // Centered day navigation
-        RowLayout {
+        // Centered day display (no navigation buttons)
+        MouseArea {
             Layout.fillWidth: true
             Layout.preferredHeight: Themes.h_12
             Layout.alignment: Qt.AlignHCenter
-
-            CustomButton {
-                text: "‹"
-                Layout.preferredWidth: Themes.w_12
-                Layout.preferredHeight: Themes.h_12
-                onClicked: header.previousDay()
-
-                background: Rectangle {
-                    color: parent.hovered ? Themes.surface1 : Themes.surface0
-                    radius: Themes.rounded_sm
-                }
-
+            onClicked: {
+                day.weekClicked(day.displayedDate);
             }
+            cursorShape: Qt.PointingHandCursor
 
-            MouseArea {
-                Layout.fillWidth: true
-                Layout.preferredHeight: Themes.h_12
-                onClicked: {
-                    day.weekClicked(day.displayedDate);
-                }
-                cursorShape: Qt.PointingHandCursor
+            Column {
+                anchors.centerIn: parent
+                spacing: Themes.m_1
 
-                Column {
-                    anchors.centerIn: parent
-                    spacing: Themes.m_1
+                CustomText {
+                    text: header.getDayName(day.displayedDate.getDay())
+                    color: Themes.text
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    horizontalAlignment: Text.AlignHCenter
 
-                    CustomText {
-                        text: header.getDayName(day.displayedDate.getDay())
-                        color: Themes.text
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        horizontalAlignment: Text.AlignHCenter
-
-                        font {
-                            pointSize: Themes.text_sm
-                        }
-
-                    }
-
-                    CustomText {
-                        text: header.getMonth(day.displayedDate.getMonth()) + " " + day.displayedDate.getDate() + ", " + day.displayedDate.getFullYear()
-                        color: Themes.lavender
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        horizontalAlignment: Text.AlignHCenter
-
-                        font {
-                            pointSize: Themes.text_base
-                            bold: true
-                        }
-
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: parent.width + Themes.w_2
-                            height: Themes.h_6 + Themes.h_1
-                            color: Qt.rgba(Themes.lavender.r, Themes.lavender.g, Themes.lavender.b, 0.3)
-                            radius: Themes.rounded_full
-                        }
-
+                    font {
+                        pointSize: Themes.text_sm
                     }
 
                 }
 
-            }
+                CustomText {
+                    text: header.getMonth(day.displayedDate.getMonth()) + " " + day.displayedDate.getDate() + ", " + day.displayedDate.getFullYear()
+                    color: Themes.lavender
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    horizontalAlignment: Text.AlignHCenter
 
-            CustomButton {
-                text: "›"
-                Layout.preferredWidth: Themes.w_12
-                Layout.preferredHeight: Themes.h_12
-                onClicked: header.nextDay()
+                    font {
+                        pointSize: Themes.text_base
+                        bold: true
+                    }
 
-                background: Rectangle {
-                    color: parent.hovered ? Themes.surface1 : Themes.surface0
-                    radius: Themes.rounded_sm
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: parent.width + Themes.w_2
+                        height: Themes.h_6 + Themes.h_1
+                        color: Qt.rgba(Themes.lavender.r, Themes.lavender.g, Themes.lavender.b, 0.3)
+                        radius: Themes.rounded_full
+                    }
+
                 }
 
             }
