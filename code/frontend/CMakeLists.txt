@@ -11,9 +11,6 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(appMinato
     main.cpp
-    ui/components/componentsplugin_init.cpp
-    ui/themes/themesplugin_init.cpp
-    ui/pages/pagesplugin_init.cpp
 )
 
 
@@ -88,7 +85,7 @@ set_target_properties(appMinato PROPERTIES
 )
 
 target_link_libraries(appMinato
-    PRIVATE Qt6::Quick componentsplugin themesplugin pagesplugin componentsplugin_init themesplugin_init pagesplugin_init Qt6::Network
+    PRIVATE Qt6::Quick components themes pages Qt6::Network
 )
 
 include(GNUInstallDirs)
