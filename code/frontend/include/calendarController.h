@@ -50,6 +50,7 @@ public:
 
   Q_INVOKABLE void createCalendar(QString name, QString colour);
   Q_INVOKABLE void joinGroup(QString groupCode);
+  Q_INVOKABLE void leaveGroup(QString calendarId);
   Q_INVOKABLE void refreshCalendars();
   Q_INVOKABLE void updateGroupMemberPermission(QString calendarId,
                                                QString memberId,
@@ -60,6 +61,7 @@ public:
                                   QString newName);
   Q_INVOKABLE void updateCategoryColour(QString calendarId, QString categoryId,
                                         QString newColour);
+  Q_INVOKABLE void updateCalendarColour(QString calendarId, QString newColour);
   Q_INVOKABLE void deleteCategory(QString calendarId, QString categoryId);
 
   Q_INVOKABLE Task *addTask(const QString &title, const QString &description,
@@ -100,11 +102,13 @@ public:
 signals:
   void createCalendarSuccess(bool success);
   void joinGroupSuccess(bool success);
+  void leaveGroupSuccess(bool success);
   void calendarsRefreshed();
   void updateMemberPermissionSuccess(bool success);
   void createCategorySuccess(bool success);
   void renameCategorySuccess(bool success);
   void updateCategoryColourSuccess(bool success);
+  void updateCalendarColourSuccess(bool success);
   void deleteCategorySuccess(bool success);
   void tasksChanged();
   void eventsChanged();

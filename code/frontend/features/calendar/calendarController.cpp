@@ -146,6 +146,34 @@ void CalendarController::joinGroup(QString groupCode) {
   HTTP::getInstance().makeAuthorizedPOST(url, data);
 }
 
+void CalendarController::leaveGroup(QString calendarId) {
+  QString url =
+      Config::getApiUrl() + "/api/group/leave?calendarId=" + calendarId;
+
+  // Disconnect any previous connections
+  disconnect(&HTTP::getInstance(), &HTTP::deleteRequestFinished, this, nullptr);
+
+  connect(
+      &HTTP::getInstance(), &HTTP::deleteRequestFinished, this,
+      [this](const QVariantMap &response, int statusCode) {
+        bool success = response.value("success").toBool() && statusCode == 200;
+
+        // Check if response includes updated calendars list
+        if (success && response.contains("calendars")) {
+          QVariantList calendars = response["calendars"].toList();
+          AppState::instance()->setSidebarCalendars(calendars);
+        } else if (success) {
+          // If successful but no calendars in response, refresh them
+          refreshCalendars();
+        }
+
+        emit leaveGroupSuccess(success);
+      },
+      Qt::SingleShotConnection);
+
+  HTTP::getInstance().makeAuthorizedDELETE(url);
+}
+
 void CalendarController::refreshCalendars() {
   QString refreshToken = Config::getRefreshToken();
 
@@ -271,6 +299,40 @@ void CalendarController::updateCategoryColour(QString calendarId,
             emit updateCategoryColourSuccess(
                 response.value("success").toBool());
           });
+}
+
+void CalendarController::updateCalendarColour(QString calendarId,
+                                              QString newColour) {
+  QJsonObject json;
+  json["colour"] = newColour;
+
+  QJsonDocument doc(json);
+  QByteArray data = doc.toJson();
+
+  QString url = Config::getApiUrl() + "/api/group?calendarId=" + calendarId;
+
+  // Disconnect any previous connections
+  disconnect(&HTTP::getInstance(), &HTTP::patchRequestFinished, this, nullptr);
+
+  connect(
+      &HTTP::getInstance(), &HTTP::patchRequestFinished, this,
+      [this](const QVariantMap &response, int statusCode) {
+        bool success = response.value("success").toBool() && statusCode == 200;
+
+        // Check if response includes updated calendars list
+        if (success && response.contains("calendars")) {
+          QVariantList calendars = response["calendars"].toList();
+          AppState::instance()->setSidebarCalendars(calendars);
+        } else if (success) {
+          // If successful but no calendars in response, refresh them
+          refreshCalendars();
+        }
+
+        emit updateCalendarColourSuccess(success);
+      },
+      Qt::SingleShotConnection);
+
+  HTTP::getInstance().makeAuthorizedPATCH(url, data);
 }
 
 void CalendarController::deleteCategory(QString calendarId,

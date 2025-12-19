@@ -11,6 +11,13 @@ Column {
     property var calendarData
     property color calendarColour: calendarData && calendarData.colour ? calendarData.colour : Themes.lavender
 
+    function colorToHex(color) {
+        var red = Math.round(color.r * 255).toString(16).padStart(2, '0');
+        var green = Math.round(color.g * 255).toString(16).padStart(2, '0');
+        var blue = Math.round(color.b * 255).toString(16).padStart(2, '0');
+        return "#" + red + green + blue;
+    }
+
     function categoryIdentifier(category) {
         if (!category)
             return "";
@@ -66,6 +73,11 @@ Column {
                 calendarController.refreshCalendars();
                 createCategoryPopup.close();
             }
+        }
+        onUpdateCalendarColourSuccess: (success) => {
+            if (success)
+                changeCalendarColourPopup.close();
+
         }
     }
 
@@ -242,6 +254,90 @@ Column {
 
     }
 
+    Modal {
+        id: changeCalendarColourPopup
+
+        property color selectedColour: calendarColour
+
+        width: Math.min(parent.width * 0.4, 600)
+        onAboutToShow: {
+            selectedColour = calendarColour;
+        }
+        onClosed: {
+            selectedColour = calendarColour;
+        }
+
+        ColumnLayout {
+            width: parent.width
+            spacing: Themes.m_4
+
+            Column {
+                Layout.fillWidth: true
+                spacing: Themes.m_2
+
+                Label {
+                    text: qsTr("Change Calendar Colour")
+                    font.family: Themes.defaultFont
+                    font.pointSize: Themes.text_base
+                    color: Themes.text
+                    font.weight: Themes.font_bold
+                }
+
+                Row {
+                    spacing: Themes.m_2
+
+                    Repeater {
+                        model: Themes.getColourPalette()
+
+                        Rectangle {
+                            width: Themes.w_4
+                            height: Themes.h_4
+                            radius: Themes.rounded_full
+                            color: changeCalendarColourPopup.selectedColour === modelData ? modelData : Qt.rgba(modelData.r, modelData.g, modelData.b, 0.2)
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    changeCalendarColourPopup.selectedColour = modelData;
+                                }
+                            }
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+            RowLayout {
+                spacing: Themes.m_2
+
+                CustomButton {
+                    text: "Change"
+                    enabled: {
+                        return changeCalendarColourPopup.selectedColour.toString() !== calendarColour.toString();
+                    }
+                    onClicked: {
+                        var colorHex = colorToHex(changeCalendarColourPopup.selectedColour);
+                        calendarController.updateCalendarColour(calendarId, colorHex);
+                    }
+                }
+
+                CustomButton {
+                    text: "Cancel"
+                    onClicked: {
+                        changeCalendarColourPopup.close();
+                    }
+                }
+
+            }
+
+        }
+
+    }
+
     DropDown {
         id: calendarMenu
 
@@ -286,10 +382,9 @@ Column {
         }
 
         DropDownItem {
-            // renameCalendarPopup.open();
-
             buttonText: "Change colour"
             onMenuItemClicked: () => {
+                changeCalendarColourPopup.open();
             }
         }
 

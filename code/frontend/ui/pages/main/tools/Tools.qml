@@ -523,6 +523,31 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: Themes.m_2
 
+                CustomButton {
+                    text: "Leave Group"
+                    Layout.preferredWidth: 120
+                    onClicked: {
+                        var calendarData = groupSettingsButton.selectedCalendarData;
+                        if (!calendarData) {
+                            console.log("No calendar data available");
+                            return ;
+                        }
+                        var calendarId = calendarData.id || calendarData.title || "";
+                        if (!calendarId) {
+                            console.log("No calendar ID found");
+                            return ;
+                        }
+                        console.log("Leaving group with calendar ID:", calendarId);
+                        calendarController.leaveGroup(calendarId);
+                    }
+
+                    background: Rectangle {
+                        color: parent.hovered ? Themes.red : Qt.rgba(Themes.red.r, Themes.red.g, Themes.red.b, 0.8)
+                        radius: Themes.rounded_sm
+                    }
+
+                }
+
                 Item {
                     Layout.fillWidth: true
                 }
@@ -539,6 +564,28 @@ Rectangle {
 
                 }
 
+            }
+
+            Connections {
+                function onLeaveGroupSuccess(success) {
+                    if (success) {
+                        console.log("Successfully left group");
+                        groupSettingsDialog.close();
+                        // Automatically select the first calendar (personal calendar)
+                        var calendars = AppState.sidebarCalendars || [];
+                        if (calendars.length > 0) {
+                            var firstCalendar = calendars[0];
+                            var firstCalendarId = firstCalendar.id || firstCalendar.title || "";
+                            if (firstCalendarId)
+                                AppState.setSelectedCalendar(firstCalendarId);
+
+                        }
+                    } else {
+                        console.log("Failed to leave group");
+                    }
+                }
+
+                target: calendarController
             }
 
         }
