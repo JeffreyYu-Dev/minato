@@ -43,9 +43,11 @@ qt_add_qml_module(appMinato
         include/profile.h
         include/jwtDecoder.h
         include/config.h
+        include/conflictDetector.h
         utils/jwtDecoder.cpp
         features/profile/profile.cpp
         config/config.cpp
+        features/calendar/conflictDetector.cpp
         
 
 )
@@ -63,6 +65,16 @@ qt_add_resources(appMinato "resources"
 add_subdirectory(ui/components/)
 add_subdirectory(ui/themes)
 add_subdirectory(ui/pages)
+
+# Add tests subdirectory (only if building tests)
+option(BUILD_TESTS "Build unit tests" ON)
+if(BUILD_TESTS)
+    find_package(GTest QUIET)
+    find_package(GMock QUIET)
+    if(GTest_FOUND AND GMock_FOUND)
+        add_subdirectory(tests)
+    endif()
+endif()
 
 target_include_directories(appMinato
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include()

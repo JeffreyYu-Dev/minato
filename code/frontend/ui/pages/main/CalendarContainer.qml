@@ -34,26 +34,30 @@ RowLayout {
             // TOOLS
             Tools {
                 id: toolsComponent
+
                 displayedDate: customCalendar.displayedDate
                 currentView: customCalendar.currentView
+                rightSidebarOpen: calendarContainer.openRightSideBar
+                onToggleRightSidebar: calendarContainer.openRightSideBar = !calendarContainer.openRightSideBar
                 onPreviousDate: function() {
                     // Use the Tools component's bound currentView property, which is always synchronized
                     var view = toolsComponent.currentView;
                     var currentDate = customCalendar.displayedDate;
-                    if (!currentDate) return;
-                    if (!view || view === "") {
+                    if (!currentDate)
+                        return ;
+
+                    if (!view || view === "")
                         // Fallback to calendar's currentView if Tools property is not set
                         view = customCalendar.currentView;
-                    }
-                    if (!view || view === "") return;
-                    
+
+                    if (!view || view === "")
+                        return ;
+
                     try {
                         var year = currentDate.getFullYear();
                         var month = currentDate.getMonth();
                         var day = currentDate.getDate();
-                        
-                        console.log("PreviousDate: view=" + view + ", current=" + year + "-" + (month+1) + "-" + day);
-                        
+                        console.log("PreviousDate: view=" + view + ", current=" + year + "-" + (month + 1) + "-" + day);
                         if (view === "day") {
                             // Use Date object to handle month/year rollover automatically
                             var tempDate = new Date(year, month, day - 1);
@@ -81,15 +85,14 @@ RowLayout {
                             // Handle leap year edge case (Feb 29)
                             if (month === 1 && day === 29) {
                                 var isLeapYear = (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
-                                if (!isLeapYear) {
+                                if (!isLeapYear)
                                     day = 28;
-                                }
+
                             }
                         } else {
-                            return; // Unknown view
+                            return ; // Unknown view
                         }
-                        console.log("PreviousDate: new=" + year + "-" + (month+1) + "-" + day);
-                        
+                        console.log("PreviousDate: new=" + year + "-" + (month + 1) + "-" + day);
                         // Create a completely new Date object with explicit values to trigger QML property change
                         var newDate = new Date(year, month, day);
                         if (!isNaN(newDate.getTime())) {
@@ -105,20 +108,21 @@ RowLayout {
                     // Use the Tools component's bound currentView property, which is always synchronized
                     var view = toolsComponent.currentView;
                     var currentDate = customCalendar.displayedDate;
-                    if (!currentDate) return;
-                    if (!view || view === "") {
+                    if (!currentDate)
+                        return ;
+
+                    if (!view || view === "")
                         // Fallback to calendar's currentView if Tools property is not set
                         view = customCalendar.currentView;
-                    }
-                    if (!view || view === "") return;
-                    
+
+                    if (!view || view === "")
+                        return ;
+
                     try {
                         var year = currentDate.getFullYear();
                         var month = currentDate.getMonth();
                         var day = currentDate.getDate();
-                        
                         console.log("NextDate: view=" + view + ", current=" + year + "-" + month + "-" + day);
-                        
                         if (view === "day") {
                             // Use Date object to handle month/year rollover automatically
                             var tempDate = new Date(year, month, day + 1);
@@ -146,16 +150,14 @@ RowLayout {
                             // Handle leap year edge case (Feb 29)
                             if (month === 1 && day === 29) {
                                 var isLeapYear = (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
-                                if (!isLeapYear) {
+                                if (!isLeapYear)
                                     day = 28;
-                                }
+
                             }
                         } else {
-                            return; // Unknown view
+                            return ; // Unknown view
                         }
-                        
-                        console.log("NextDate: new=" + year + "-" + (month+1) + "-" + day);
-                        
+                        console.log("NextDate: new=" + year + "-" + (month + 1) + "-" + day);
                         // Create a completely new Date object with explicit values to trigger QML property change
                         var newDate = new Date(year, month, day);
                         if (!isNaN(newDate.getTime())) {

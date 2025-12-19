@@ -22,6 +22,7 @@
 
 #include <auth.h>
 
+#include "conflictDetector.h"
 #include "event.h"
 #include "timestamp.h"
 #include <event.h>
@@ -94,6 +95,7 @@ public:
   Q_INVOKABLE void setActiveCalendarId(const QString &calendarId);
   Q_INVOKABLE void
   loadTasksAndEventsFromCalendars(const QVariantList &calendars);
+  Q_INVOKABLE QVariantList getConflicts() const;
   void loadSelectedCalendarData();
 
   QVariantList tasks() const;
@@ -134,6 +136,7 @@ private:
   void observeEvent(Event *event);
   Task *addTaskFromData(const QVariantMap &taskData, bool skipSave = true);
   Event *addEventFromData(const QVariantMap &eventData, bool skipSave = true);
+  Event *createEventFromData(const QVariantMap &eventData) const;
 };
 
 #endif

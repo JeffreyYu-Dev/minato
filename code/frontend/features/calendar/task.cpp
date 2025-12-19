@@ -26,8 +26,7 @@ Task::Task(const QString &title, const QString &description,
   if (timestamp.startDate().isValid() && timestamp.endDate().isValid() &&
       timestamp.startDate() <= timestamp.endDate()) {
     m_timestamp = timestamp;
-  } else if (timestamp.startDate().isValid() ||
-             timestamp.endDate().isValid()) {
+  } else if (timestamp.startDate().isValid() || timestamp.endDate().isValid()) {
     qWarning() << "Task constructed with invalid timestamp";
   }
 }

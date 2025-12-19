@@ -13,9 +13,11 @@ Rectangle {
 
     property var displayedDate: new Date()
     property string currentView: "week"
+    property bool rightSidebarOpen: false
 
     signal previousDate()
     signal nextDate()
+    signal toggleRightSidebar()
 
     function getMonthName(month) {
         var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -102,6 +104,23 @@ Rectangle {
             onClicked: {
                 calendarController.refreshCalendars();
             }
+        }
+
+        // Right Sidebar Toggle Button
+        CustomButton {
+            id: rightSidebarButton
+
+            Layout.fillHeight: true
+            Layout.preferredWidth: height
+            onClicked: {
+                tools.toggleRightSidebar();
+            }
+
+            icon {
+                source: tools.rightSidebarOpen ? "qrc:assets/icons/panel-right-close.svg" : "qrc:assets/icons/panel-right-open.svg"
+                color: Themes.text
+            }
+
         }
 
         // Group Settings Button (only show for group calendars)

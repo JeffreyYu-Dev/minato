@@ -1,7 +1,9 @@
 
+#include <QSet>
 #include <appState.h>
 #include <calendarController.h>
 #include <config.h>
+#include <conflictDetector.h>
 
 namespace {
 
@@ -249,12 +251,13 @@ void CalendarController::createCategory(QString calendarId, QString name,
   // Disconnect any previous connections to avoid multiple handlers
   disconnect(&HTTP::getInstance(), &HTTP::postRequestFinished, this, nullptr);
 
-  connect(&HTTP::getInstance(), &HTTP::postRequestFinished, this,
-          [this](const QVariantMap &response, int statusCode) {
-            bool success = response.value("success").toBool() && statusCode == 200;
-            emit createCategorySuccess(success);
-          },
-          Qt::SingleShotConnection);
+  connect(
+      &HTTP::getInstance(), &HTTP::postRequestFinished, this,
+      [this](const QVariantMap &response, int statusCode) {
+        bool success = response.value("success").toBool() && statusCode == 200;
+        emit createCategorySuccess(success);
+      },
+      Qt::SingleShotConnection);
 
   HTTP::getInstance().makeAuthorizedPOST(url, data);
 }
@@ -641,6 +644,121 @@ QVariantList CalendarController::events() const {
     list.append(QVariant::fromValue(event));
   }
   return list;
+}
+
+QVariantList CalendarController::getConflicts() const {
+  ConflictDetector detector;
+
+  // Get all calendars from AppState
+  QVariantList allCalendars = AppState::instance()->getSidebarCalendars();
+
+  // Collect all events from all calendars
+  // We'll create temporary Event objects without adding them to m_events
+  QVariantList allEvents;
+  QList<Event *> temporaryEvents; // Keep track for cleanup
+
+  CalendarController *nonConstThis = const_cast<CalendarController *>(this);
+
+  // First, add all existing events from m_events
+  for (Event *event : nonConstThis->m_events) {
+    if (event) {
+      allEvents.append(QVariant::fromValue(event));
+    }
+  }
+
+  // Then, collect event IDs we already have to avoid duplicates
+  QSet<QString> existingEventIds;
+  for (Event *event : nonConstThis->m_events) {
+    if (event) {
+      QString eventId = event->property("id").toString();
+      if (!eventId.isEmpty()) {
+        existingEventIds.insert(eventId);
+      }
+    }
+  }
+
+  // Now load events from all calendars
+  for (const QVariant &calendarVariant : allCalendars) {
+    if (!calendarVariant.isValid()) {
+      continue;
+    }
+
+    QVariantMap calendar = calendarVariant.toMap();
+    if (calendar.isEmpty()) {
+      continue;
+    }
+
+    // Get categories from calendar
+    QVariantList categories = calendar.value("categories").toList();
+    if (categories.isEmpty()) {
+      continue;
+    }
+
+    // Iterate through categories
+    for (const QVariant &categoryVariant : categories) {
+      if (!categoryVariant.isValid()) {
+        continue;
+      }
+
+      QVariantMap category = categoryVariant.toMap();
+      if (category.isEmpty()) {
+        continue;
+      }
+
+      QString categoryId = category.value("id").toString();
+      QString categoryName = category.value("title").toString();
+
+      // Load events from this category
+      QVariantList events = category.value("events").toList();
+      for (const QVariant &eventVariant : events) {
+        if (!eventVariant.isValid()) {
+          continue;
+        }
+        QVariantMap eventData = eventVariant.toMap();
+        if (eventData.isEmpty()) {
+          continue;
+        }
+
+        // Check if we already have this event
+        QString eventId = eventData.value("id").toString();
+        if (!eventId.isEmpty() && existingEventIds.contains(eventId)) {
+          continue; // Skip if we already have this event
+        }
+
+        // Add category info to event data
+        eventData["categoryId"] = categoryId;
+        eventData["categoryName"] = categoryName;
+
+        // Create event object from data (temporary, just for conflict
+        // detection)
+        Event *event = nonConstThis->addEventFromData(eventData, true);
+        if (event) {
+          allEvents.append(QVariant::fromValue(event));
+          temporaryEvents.append(event);
+          if (!eventId.isEmpty()) {
+            existingEventIds.insert(eventId);
+          }
+        }
+      }
+    }
+  }
+
+  // Detect conflicts among all events
+  QVariantList conflicts = detector.detectConflicts(allEvents);
+
+  // Clean up temporary events: remove them from m_events and delete them
+  // We need to be careful here - the conflicts list contains pointers to these
+  // events But QML should keep them alive as long as they're referenced We'll
+  // use deleteLater to schedule deletion after QML is done with them
+  for (Event *tempEvent : temporaryEvents) {
+    if (tempEvent && nonConstThis->m_events.contains(tempEvent)) {
+      nonConstThis->m_events.removeAll(tempEvent);
+      tempEvent->disconnect();  // Disconnect signals
+      tempEvent->deleteLater(); // Schedule for deletion
+    }
+  }
+
+  return conflicts;
 }
 
 void CalendarController::loadSelectedCalendarData() {
