@@ -4,6 +4,7 @@
 #include <appState.h>
 #include <profile.h>
 
+#include <config.h>
 #include <http.h>
 #include <qdebug.h>
 
@@ -11,8 +12,8 @@ Profile::Profile(QObject *parent) : QObject(parent) {}
 
 void Profile::fetchRecoveryCodes() {
 
-  HTTP::getInstance().makeAuthorizedGET(
-      "http://localhost:3000/api/user/recovery-codes");
+  HTTP::getInstance().makeAuthorizedGET(Config::getApiUrl() +
+                                        "/api/user/recovery-codes");
 
   connect(
       &HTTP::getInstance(), &HTTP::getRequestFinished, this,
@@ -88,7 +89,7 @@ void Profile::changeUsername(QString newUsername) {
   QByteArray data = doc.toJson();
 
   HTTP::getInstance().makeAuthorizedPATCH(
-      "http://localhost:3000/api/user/username", data);
+      Config::getApiUrl() + "/api/user/username", data);
 
   connect(&HTTP::getInstance(), &HTTP::patchRequestFinished, this,
           [this, newUsername](const QVariantMap &response, int statusCode) {
@@ -148,7 +149,7 @@ void Profile::changePassword(QString currentPassword, QString newPassword) {
   QByteArray data = doc.toJson();
 
   HTTP::getInstance().makeAuthorizedPATCH(
-      "http://localhost:3000/api/user/password", data);
+      Config::getApiUrl() + "/api/user/password", data);
 
   connect(&HTTP::getInstance(), &HTTP::patchRequestFinished, this,
           [this](const QVariantMap &response, int statusCode) {
@@ -199,8 +200,8 @@ void Profile::changeName(QString firstName, QString lastName) {
   QJsonDocument doc(json);
   QByteArray data = doc.toJson();
 
-  HTTP::getInstance().makeAuthorizedPATCH("http://localhost:3000/api/user/name",
-                                          data);
+  HTTP::getInstance().makeAuthorizedPATCH(
+      Config::getApiUrl() + "/api/user/name", data);
 
   connect(
       &HTTP::getInstance(), &HTTP::patchRequestFinished, this,

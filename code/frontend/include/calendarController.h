@@ -48,6 +48,12 @@ public:
 
   // void getCalendar(QString calendarId);
 
+  Q_INVOKABLE void createCalendar(QString name, QString colour);
+  Q_INVOKABLE void joinGroup(QString groupCode);
+  Q_INVOKABLE void refreshCalendars();
+  Q_INVOKABLE void updateGroupMemberPermission(QString calendarId,
+                                               QString memberId,
+                                               QString permission);
   Q_INVOKABLE void createCategory(QString calendarId, QString name,
                                   QString colour);
   Q_INVOKABLE void renameCategory(QString calendarId, QString categoryId,
@@ -86,11 +92,16 @@ public:
   Q_INVOKABLE void setActiveCalendarId(const QString &calendarId);
   Q_INVOKABLE void
   loadTasksAndEventsFromCalendars(const QVariantList &calendars);
+  void loadSelectedCalendarData();
 
   QVariantList tasks() const;
   QVariantList events() const;
 
 signals:
+  void createCalendarSuccess(bool success);
+  void joinGroupSuccess(bool success);
+  void calendarsRefreshed();
+  void updateMemberPermissionSuccess(bool success);
   void createCategorySuccess(bool success);
   void renameCategorySuccess(bool success);
   void updateCategoryColourSuccess(bool success);

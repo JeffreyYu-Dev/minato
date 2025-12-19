@@ -9,7 +9,7 @@ Column {
     property string name
     property string calendarId
     property var calendarData
-    property color calendarColour: calendarData.colour || Themes.lavender
+    property color calendarColour: calendarData && calendarData.colour ? calendarData.colour : Themes.lavender
 
     function categoryIdentifier(category) {
         if (!category)
@@ -292,10 +292,14 @@ Column {
     }
 
     Rectangle {
+        property bool isSelected: AppState.selectedCalendar === calendarId || AppState.selectedCalendar === calendarIdentifier(calendarData)
+
         width: parent.width
         height: calendar.height
-        color: Qt.rgba(calendarColour.r, calendarColour.g, calendarColour.b, 0.3)
+        color: isSelected ? Qt.rgba(calendarColour.r, calendarColour.g, calendarColour.b, 0.5) : Qt.rgba(calendarColour.r, calendarColour.g, calendarColour.b, 0.3)
         radius: Themes.rounded_xs
+        border.color: isSelected ? calendarColour : "transparent"
+        border.width: isSelected ? 2 : 0
 
         CustomButton {
             id: calendar
@@ -321,9 +325,13 @@ Column {
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onPressed: (mouse) => {
-                if (mouse.button === Qt.RightButton)
+                if (mouse.button === Qt.RightButton) {
                     calendarMenu.open();
-
+                } else if (mouse.button === Qt.LeftButton) {
+                    // Select this calendar
+                    var calId = calendarId || calendarIdentifier(calendarData);
+                    AppState.setSelectedCalendar(calId);
+                }
             }
         }
 
@@ -355,7 +363,7 @@ Column {
             topPadding: Themes.p_1 / 2
 
             Repeater {
-                model: calendarData.categories
+                model: calendarData && calendarData.categories ? calendarData.categories : []
 
                 CalendarCategory {
                     name: modelData.title

@@ -12,7 +12,7 @@ void Auth::signIn(QString username, QString password) {
   QJsonDocument doc(json);
   QByteArray data = doc.toJson();
 
-  HTTP::getInstance().POST("http://localhost:3000/auth/login", data);
+  HTTP::getInstance().POST(Config::getApiUrl() + "/auth/login", data);
 
   connect(&HTTP::getInstance(), &HTTP::postRequestFinished, this,
           [this](const QVariantMap &response) {
@@ -47,7 +47,7 @@ void Auth::signUp(QString username, QString password, QString firstname,
   QJsonDocument doc(json);
   QByteArray data = doc.toJson();
 
-  HTTP::getInstance().POST("http://localhost:3000/auth/register", data);
+  HTTP::getInstance().POST(Config::getApiUrl() + "/auth/register", data);
 
   connect(&HTTP::getInstance(), &HTTP::postRequestFinished, this,
           [this](const QVariantMap &response) {
@@ -99,7 +99,7 @@ void Auth::autoLogin() {
     return;
   }
 
-  QString url = "http://localhost:3000/auth/token/" + refreshToken + "/valid";
+  QString url = Config::getApiUrl() + "/auth/token/" + refreshToken + "/valid";
   qDebug() << url;
   //   check if the refresh token is valid by making a request to
   //   the backend

@@ -1,10 +1,11 @@
 
 #include <appState.h>
 #include <calendarController.h>
+#include <config.h>
 
 namespace {
 
-constexpr auto kApiBase = "http://localhost:3000/api/";
+QString getApiBase() { return Config::getApiUrl() + "/api/"; }
 
 QString toIsoString(const QDateTime &dateTime) {
   if (!dateTime.isValid()) {
@@ -46,18 +47,17 @@ CalendarController::CalendarController() {
 
   // Connect to AppState to automatically load tasks/events when calendars
   // change
-  connect(
-      AppState::instance(), &AppState::sidebarCalendarsChanged, this, [this]() {
-        QVariantList calendars = AppState::instance()->getSidebarCalendars();
-        if (!calendars.isEmpty()) {
-          loadTasksAndEventsFromCalendars(calendars);
-        }
-      });
+  connect(AppState::instance(), &AppState::sidebarCalendarsChanged, this,
+          [this]() { loadSelectedCalendarData(); });
+
+  // Connect to selectedCalendarChanged to reload data when selection changes
+  connect(AppState::instance(), &AppState::selectedCalendarChanged, this,
+          [this]() { loadSelectedCalendarData(); });
 
   // Load data if calendars are already available (e.g., on auto-login)
   QVariantList calendars = AppState::instance()->getSidebarCalendars();
   if (!calendars.isEmpty()) {
-    loadTasksAndEventsFromCalendars(calendars);
+    loadSelectedCalendarData();
   }
 }
 
@@ -79,6 +79,133 @@ CalendarController::~CalendarController() = default;
 //   m_activeCalendarId = calendarId;
 // }
 
+void CalendarController::createCalendar(QString name, QString colour) {
+  QJsonObject json;
+  json["title"] = name;
+  json["colour"] = colour;
+
+  QJsonDocument doc(json);
+  QByteArray data = doc.toJson();
+
+  QString url = Config::getApiUrl() + "/api/group";
+
+  // Disconnect any previous connections to avoid multiple handlers
+  disconnect(&HTTP::getInstance(), &HTTP::postRequestFinished, this, nullptr);
+
+  connect(
+      &HTTP::getInstance(), &HTTP::postRequestFinished, this,
+      [this](const QVariantMap &response, int statusCode) {
+        bool success = response.value("success").toBool() && statusCode == 200;
+
+        // Check if response includes updated calendars list
+        if (success && response.contains("calendars")) {
+          QVariantList calendars = response["calendars"].toList();
+          AppState::instance()->setSidebarCalendars(calendars);
+        } else if (success) {
+          // If successful but no calendars in response, refresh them
+          refreshCalendars();
+        }
+
+        emit createCalendarSuccess(success);
+      },
+      Qt::SingleShotConnection);
+
+  HTTP::getInstance().makeAuthorizedPOST(url, data);
+}
+
+void CalendarController::joinGroup(QString groupCode) {
+  QJsonObject json;
+  json["code"] = groupCode;
+
+  QJsonDocument doc(json);
+  QByteArray data = doc.toJson();
+
+  QString url = Config::getApiUrl() + "/api/group/join";
+
+  // Disconnect any previous connections to avoid multiple handlers
+  disconnect(&HTTP::getInstance(), &HTTP::postRequestFinished, this, nullptr);
+
+  connect(
+      &HTTP::getInstance(), &HTTP::postRequestFinished, this,
+      [this](const QVariantMap &response, int statusCode) {
+        bool success = response.value("success").toBool() && statusCode == 200;
+
+        // Check if response includes updated calendars list
+        if (success && response.contains("calendars")) {
+          QVariantList calendars = response["calendars"].toList();
+          AppState::instance()->setSidebarCalendars(calendars);
+        } else if (success) {
+          // If successful but no calendars in response, refresh them
+          refreshCalendars();
+        }
+
+        emit joinGroupSuccess(success);
+      },
+      Qt::SingleShotConnection);
+
+  HTTP::getInstance().makeAuthorizedPOST(url, data);
+}
+
+void CalendarController::refreshCalendars() {
+  QString refreshToken = Config::getRefreshToken();
+
+  if (refreshToken.isEmpty()) {
+    qDebug() << "No refresh token found. Cannot refresh calendars.";
+    return;
+  }
+
+  QString url = Config::getApiUrl() + "/auth/token/" + refreshToken + "/valid";
+
+  // Disconnect any previous connections
+  disconnect(&HTTP::getInstance(), &HTTP::getRequestFinished, this, nullptr);
+
+  connect(
+      &HTTP::getInstance(), &HTTP::getRequestFinished, this,
+      [this](const QVariantMap &response, int statusCode) {
+        if (response.contains("calendars")) {
+          QVariantList calendars = response["calendars"].toList();
+          AppState::instance()->setSidebarCalendars(calendars);
+          emit calendarsRefreshed();
+        }
+      },
+      Qt::SingleShotConnection);
+
+  HTTP::getInstance().GET(url);
+}
+
+void CalendarController::updateGroupMemberPermission(QString calendarId,
+                                                     QString memberId,
+                                                     QString permission) {
+  QJsonObject json;
+  json["permission"] = permission;
+
+  QJsonDocument doc(json);
+  QByteArray data = doc.toJson();
+
+  QString url = Config::getApiUrl() +
+                "/api/group/member?calendarId=" + calendarId +
+                "&memberId=" + memberId;
+
+  // Disconnect any previous connections
+  disconnect(&HTTP::getInstance(), &HTTP::patchRequestFinished, this, nullptr);
+
+  connect(
+      &HTTP::getInstance(), &HTTP::patchRequestFinished, this,
+      [this](const QVariantMap &response, int statusCode) {
+        bool success = response.value("success").toBool() && statusCode == 200;
+
+        // If successful, refresh calendars to get updated member permissions
+        if (success) {
+          refreshCalendars();
+        }
+
+        emit updateMemberPermissionSuccess(success);
+      },
+      Qt::SingleShotConnection);
+
+  HTTP::getInstance().makeAuthorizedPATCH(url, data);
+}
+
 void CalendarController::createCategory(QString calendarId, QString name,
                                         QString colour) {
   QJsonObject json;
@@ -89,7 +216,7 @@ void CalendarController::createCategory(QString calendarId, QString name,
   QByteArray data = doc.toJson();
 
   QString url =
-      "http://localhost:3000/api/calendar/category?calendarId=" + calendarId;
+      Config::getApiUrl() + "/api/calendar/category?calendarId=" + calendarId;
 
   HTTP::getInstance().makeAuthorizedPOST(url, data);
 
@@ -109,9 +236,9 @@ void CalendarController::renameCategory(QString calendarId, QString categoryId,
   QJsonDocument doc(json);
   QByteArray data = doc.toJson();
 
-  QString url =
-      "http://localhost:3000/api/calendar/category?calendarId=" + calendarId +
-      "&categoryId=" + categoryId;
+  QString url = Config::getApiUrl() +
+                "/api/calendar/category?calendarId=" + calendarId +
+                "&categoryId=" + categoryId;
 
   HTTP::getInstance().makeAuthorizedPATCH(url, data);
 
@@ -130,9 +257,9 @@ void CalendarController::updateCategoryColour(QString calendarId,
   QJsonDocument doc(json);
   QByteArray data = doc.toJson();
 
-  QString url =
-      "http://localhost:3000/api/calendar/category?calendarId=" + calendarId +
-      "&categoryId=" + categoryId;
+  QString url = Config::getApiUrl() +
+                "/api/calendar/category?calendarId=" + calendarId +
+                "&categoryId=" + categoryId;
 
   HTTP::getInstance().makeAuthorizedPATCH(url, data);
 
@@ -145,9 +272,9 @@ void CalendarController::updateCategoryColour(QString calendarId,
 
 void CalendarController::deleteCategory(QString calendarId,
                                         QString categoryId) {
-  QString url =
-      "http://localhost:3000/api/calendar/category?calendarId=" + calendarId +
-      "&categoryId=" + categoryId;
+  QString url = Config::getApiUrl() +
+                "/api/calendar/category?calendarId=" + calendarId +
+                "&categoryId=" + categoryId;
 
   HTTP::getInstance().makeAuthorizedDELETE(url);
 
@@ -451,6 +578,57 @@ QVariantList CalendarController::events() const {
   return list;
 }
 
+void CalendarController::loadSelectedCalendarData() {
+  QVariantList calendars = AppState::instance()->getSidebarCalendars();
+  QString selectedCalendarId = AppState::instance()->getSelectedCalendar();
+
+  if (calendars.isEmpty()) {
+    qDebug() << "No calendars available";
+    return;
+  }
+
+  // If no calendar is selected, select the first one
+  if (selectedCalendarId.isEmpty() && !calendars.isEmpty()) {
+    QVariantMap firstCalendar = calendars[0].toMap();
+    QString firstCalendarId = firstCalendar.value("id").toString();
+    if (firstCalendarId.isEmpty()) {
+      firstCalendarId = firstCalendar.value("title").toString();
+    }
+    AppState::instance()->setSelectedCalendar(firstCalendarId);
+    selectedCalendarId = firstCalendarId;
+  }
+
+  // Filter to only the selected calendar
+  QVariantList selectedCalendars;
+  for (const QVariant &calendarVariant : calendars) {
+    if (!calendarVariant.isValid()) {
+      continue;
+    }
+
+    QVariantMap calendar = calendarVariant.toMap();
+    if (calendar.isEmpty()) {
+      continue;
+    }
+
+    QString calendarId = calendar.value("id").toString();
+    QString calendarTitle = calendar.value("title").toString();
+
+    // Match by ID or title
+    if (calendarId == selectedCalendarId ||
+        calendarTitle == selectedCalendarId) {
+      selectedCalendars.append(calendar);
+      break;
+    }
+  }
+
+  if (selectedCalendars.isEmpty()) {
+    qDebug() << "Selected calendar not found, loading first calendar";
+    selectedCalendars.append(calendars[0]);
+  }
+
+  loadTasksAndEventsFromCalendars(selectedCalendars);
+}
+
 void CalendarController::loadTasksAndEventsFromCalendars(
     const QVariantList &calendars) {
   qDebug() << "loadTasksAndEventsFromCalendars: Loading from"
@@ -572,7 +750,7 @@ QString CalendarController::getEffectiveCalendarId() const {
 QString CalendarController::buildUrl(
     const QString &endpoint,
     const QList<QPair<QString, QString>> &queryParams) const {
-  QUrl url(QString::fromLatin1(kApiBase) + endpoint);
+  QUrl url(getApiBase() + endpoint);
   QUrlQuery query;
   const QString calendarId = getEffectiveCalendarId();
   if (!calendarId.isEmpty()) {

@@ -48,17 +48,19 @@ ColumnLayout {
         return enabledList;
     }
     property CalendarController calendarController: _calendarController
-    property int selectedEventIndex: -1  // Track the currently selected event index to highlight all its timestamps
-    property var selectedEvent: null  // Track the currently selected event object
-    
-    function isEventSelected(event) {
-        if (!event || selectedEventIndex < 0) return false;
-        var eventIndex = calendarController.indexOfEvent(event);
-        return eventIndex === selectedEventIndex && eventIndex >= 0;
-    }
+    property int selectedEventIndex: -1 // Track the currently selected event index to highlight all its timestamps
+    property var selectedEvent: null // Track the currently selected event object
 
     signal weekClicked(var date)
     signal monthClicked(var date)
+
+    function isEventSelected(event) {
+        if (!event || selectedEventIndex < 0)
+            return false;
+
+        var eventIndex = calendarController.indexOfEvent(event);
+        return eventIndex === selectedEventIndex && eventIndex >= 0;
+    }
 
     function calendarIdentifier(calendar) {
         if (!calendar)
@@ -559,7 +561,7 @@ ColumnLayout {
                             y: (event.startHour / 24) * dayColumn.height
                             height: ((event.endHour - event.startHour) / 24) * dayColumn.height
                             color: day.getCategoryColour(event.categoryId)
-                            opacity: day.selectedEvent === event ? 1.0 : 0.85
+                            opacity: day.selectedEvent === event ? 1 : 0.85
                             radius: Themes.rounded_sm
                             border.width: day.selectedEvent === event ? 2 : 1
                             border.color: day.selectedEvent === event ? Themes.lavender : day.getCategoryBorderColour(event.categoryId)
@@ -1044,6 +1046,9 @@ ColumnLayout {
 
         // Event editor modal
         Modal {
+            // Clear selection when modal closes (optional - comment out if you want selection to persist)
+            // day.selectedEvent = null;
+
             id: eventEditorModal
 
             property int currentEventIndex: -1
@@ -1088,12 +1093,9 @@ ColumnLayout {
                     selectedCategoryId = day.getDefaultCategoryId();
 
             }
-            
-            onClosed: {
-                // Clear selection when modal closes (optional - comment out if you want selection to persist)
-                // day.selectedEvent = null;
-            }
 
+            onClosed: {
+            }
             parent: Overlay.overlay
             width: parent ? parent.width : 0
             height: parent ? parent.height : 0
