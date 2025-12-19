@@ -72,12 +72,20 @@ public:
                               const QString &categoryId = QString(),
                               const QString &categoryName = QString(),
                               const QString &dueDate = QString());
+  Q_INVOKABLE Event *addEventWithTimestamps(
+      const QString &title, const QString &description, const QString &location,
+      const QVariantList &timestampPairs, const QString &categoryId = QString(),
+      const QString &categoryName = QString(),
+      const QString &dueDate = QString());
   Q_INVOKABLE bool removeEvent(Event *event);
   Q_INVOKABLE bool removeEventAt(int index);
   Q_INVOKABLE void clearEvents();
   Q_INVOKABLE int eventCount() const;
   Q_INVOKABLE Event *eventAt(int index) const;
   Q_INVOKABLE int indexOfEvent(Event *event) const;
+  Q_INVOKABLE void setActiveCalendarId(const QString &calendarId);
+  Q_INVOKABLE void
+  loadTasksAndEventsFromCalendars(const QVariantList &calendars);
 
   QVariantList tasks() const;
   QVariantList events() const;
@@ -95,6 +103,7 @@ private:
   QList<Event *> m_events;
   QString m_activeCalendarId;
 
+  QString getEffectiveCalendarId() const;
   QString
   buildUrl(const QString &endpoint,
            const QList<QPair<QString, QString>> &queryParams = {}) const;
@@ -103,9 +112,13 @@ private:
   void sendTaskDeleted(const QString &taskId) const;
   void sendTasksCleared() const;
   void sendEventCreated(Event *event) const;
+  void sendEventUpdated(Event *event) const;
   void sendEventDeleted(const QString &eventId) const;
   void sendEventsCleared() const;
   void observeTask(Task *task);
+  void observeEvent(Event *event);
+  Task *addTaskFromData(const QVariantMap &taskData, bool skipSave = true);
+  Event *addEventFromData(const QVariantMap &eventData, bool skipSave = true);
 };
 
 #endif

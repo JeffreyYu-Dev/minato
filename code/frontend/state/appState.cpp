@@ -1,3 +1,4 @@
+#include <QJsonDocument>
 #include <QVariantMap>
 #include <appState.h>
 #include <qdebug.h>
@@ -27,9 +28,21 @@ void AppState::setSelectedCalendar(QString data) {
 }
 
 void AppState::setSidebarCalendars(QVariantList data) {
-  if (sidebarCalendars == data) {
+  qDebug() << "setSidebarCalendars called with" << data.size() << "calendars";
+
+  // Use JSON serialization for reliable comparison of nested structures
+  QJsonDocument oldDoc = QJsonDocument::fromVariant(sidebarCalendars);
+  QJsonDocument newDoc = QJsonDocument::fromVariant(data);
+
+  QByteArray oldJson = oldDoc.toJson(QJsonDocument::Compact);
+  QByteArray newJson = newDoc.toJson(QJsonDocument::Compact);
+
+  if (oldJson == newJson) {
+    qDebug() << "Calendars data unchanged, skipping signal emission";
     return;
   }
+
+  qDebug() << "Calendars data changed, updating and emitting signal";
   sidebarCalendars = data;
   emit sidebarCalendarsChanged();
 }

@@ -6,6 +6,7 @@
 #include <QList>
 #include <QObject>
 #include <QString>
+#include <QVariantList>
 #include <QtQml>
 
 #include "timestamp.h"
@@ -57,6 +58,7 @@ public:
   Q_INVOKABLE bool removeTimestamp(const Timestamp &timestamp);
   Q_INVOKABLE bool updateTimestamp(const Timestamp &timestamp);
   Q_INVOKABLE void clearTimestamps();
+  Q_INVOKABLE QVariantList timestampsAsVariantList() const;
 
   void setTitle(const QString &title);
   void setDescription(const QString &description);

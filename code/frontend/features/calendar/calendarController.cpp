@@ -1,4 +1,5 @@
 
+#include <appState.h>
 #include <calendarController.h>
 
 namespace {
@@ -9,7 +10,13 @@ QString toIsoString(const QDateTime &dateTime) {
   if (!dateTime.isValid()) {
     return {};
   }
-  return dateTime.toUTC().toString(Qt::ISODateWithMs);
+  // Convert to UTC and format as ISO 8601 with milliseconds and 'Z' timezone
+  // indicator Format: "2025-12-10T20:00:00.000Z"
+  QDateTime utcDateTime = dateTime.toUTC();
+  QString isoString = utcDateTime.toString("yyyy-MM-ddTHH:mm:ss.zzzZ");
+  qDebug() << "toIsoString: Input:" << dateTime << "UTC:" << utcDateTime
+           << "Output:" << isoString;
+  return isoString;
 }
 
 QJsonObject timestampToJson(const Timestamp &timestamp) {
@@ -36,6 +43,22 @@ QJsonArray timestampsToJson(const QList<Timestamp> &timestamps) {
 CalendarController::CalendarController() {
   qRegisterMetaType<Task *>("Task*");
   qRegisterMetaType<Event *>("Event*");
+
+  // Connect to AppState to automatically load tasks/events when calendars
+  // change
+  connect(
+      AppState::instance(), &AppState::sidebarCalendarsChanged, this, [this]() {
+        QVariantList calendars = AppState::instance()->getSidebarCalendars();
+        if (!calendars.isEmpty()) {
+          loadTasksAndEventsFromCalendars(calendars);
+        }
+      });
+
+  // Load data if calendars are already available (e.g., on auto-login)
+  QVariantList calendars = AppState::instance()->getSidebarCalendars();
+  if (!calendars.isEmpty()) {
+    loadTasksAndEventsFromCalendars(calendars);
+  }
 }
 
 CalendarController::~CalendarController() = default;
@@ -227,6 +250,128 @@ Event *CalendarController::addEvent(
                 hourFromDateTime(startDateTime), hourFromDateTime(endDateTime),
                 categoryId, categoryName, dueDate, this);
   event->setProperty("id", QUuid::createUuid().toString(QUuid::WithoutBraces));
+  observeEvent(event);
+
+  m_events.append(event);
+  emit eventsChanged();
+  sendEventCreated(event);
+  return event;
+}
+
+Event *CalendarController::addEventWithTimestamps(
+    const QString &title, const QString &description, const QString &location,
+    const QVariantList &timestampPairs, const QString &categoryId,
+    const QString &categoryName, const QString &dueDate) {
+  QList<Timestamp> timestamps;
+  QDateTime firstStartDateTime;
+  QDateTime firstEndDateTime;
+
+  // Convert QVariantList to QList<Timestamp>
+  for (const QVariant &variant : timestampPairs) {
+    if (!variant.isValid()) {
+      continue;
+    }
+
+    QVariantMap pair = variant.toMap();
+    if (pair.isEmpty()) {
+      continue;
+    }
+
+    QVariant startVariant = pair.value("start");
+    QVariant endVariant = pair.value("end");
+
+    QDateTime startDateTime;
+    QDateTime endDateTime;
+
+    // Handle JavaScript Date objects (which come as QVariant with QDateTime)
+    // and string representations
+    qDebug() << "Processing timestamp pair - startVariant type:"
+             << startVariant.type() << "canConvert<QDateTime>:"
+             << startVariant.canConvert<QDateTime>();
+
+    if (startVariant.canConvert<QDateTime>()) {
+      startDateTime = startVariant.toDateTime();
+      qDebug() << "Converted startDateTime via canConvert:" << startDateTime;
+    } else if (startVariant.type() == QVariant::DateTime) {
+      startDateTime = startVariant.toDateTime();
+      qDebug() << "Converted startDateTime via DateTime type:" << startDateTime;
+    } else if (startVariant.type() == QVariant::String) {
+      startDateTime =
+          QDateTime::fromString(startVariant.toString(), Qt::ISODate);
+      qDebug() << "Converted startDateTime via String:" << startDateTime;
+    } else if (startVariant.type() == QVariant::Double) {
+      // Handle JavaScript Date.getTime() - milliseconds since epoch
+      qint64 ms = static_cast<qint64>(startVariant.toDouble());
+      startDateTime = QDateTime::fromMSecsSinceEpoch(ms);
+      qDebug() << "Converted startDateTime via Double (ms):" << startDateTime;
+    } else {
+      qWarning() << "Could not convert startVariant, type:"
+                 << startVariant.type();
+    }
+
+    if (endVariant.canConvert<QDateTime>()) {
+      endDateTime = endVariant.toDateTime();
+    } else if (endVariant.type() == QVariant::DateTime) {
+      endDateTime = endVariant.toDateTime();
+    } else if (endVariant.type() == QVariant::String) {
+      endDateTime = QDateTime::fromString(endVariant.toString(), Qt::ISODate);
+    } else if (endVariant.type() == QVariant::Double) {
+      // Handle JavaScript Date.getTime() - milliseconds since epoch
+      qint64 ms = static_cast<qint64>(endVariant.toDouble());
+      endDateTime = QDateTime::fromMSecsSinceEpoch(ms);
+    } else {
+      qWarning() << "Could not convert endVariant, type:" << endVariant.type();
+    }
+
+    qDebug() << "Final startDateTime:" << startDateTime
+             << "endDateTime:" << endDateTime;
+
+    if (startDateTime.isValid() && endDateTime.isValid() &&
+        startDateTime <= endDateTime) {
+      timestamps.append(Timestamp(startDateTime, endDateTime));
+      if (timestamps.size() == 1) {
+        firstStartDateTime = startDateTime;
+        firstEndDateTime = endDateTime;
+      }
+    }
+  }
+
+  // Debug: ensure we have all timestamps
+  qDebug() << "addEventWithTimestamps: Processing" << timestampPairs.size()
+           << "timestamp pairs, created" << timestamps.size() << "timestamps";
+
+  if (timestamps.size() != timestampPairs.size()) {
+    qWarning()
+        << "Warning: Not all timestamp pairs were converted successfully!";
+    qWarning() << "Expected" << timestampPairs.size() << "but got"
+               << timestamps.size();
+  }
+
+  if (timestamps.isEmpty()) {
+    qWarning() << "Error: No valid timestamps were created!";
+    return nullptr;
+  }
+
+  // Use first timestamp for backward compatibility with date/startHour/endHour
+  QDate date =
+      firstStartDateTime.isValid() ? firstStartDateTime.date() : QDate();
+  double startHour = hourFromDateTime(firstStartDateTime);
+  double endHour = hourFromDateTime(firstEndDateTime);
+
+  Event *event =
+      new Event(title, description, location, timestamps, date, startHour,
+                endHour, categoryId, categoryName, dueDate, this);
+  event->setProperty("id", QUuid::createUuid().toString(QUuid::WithoutBraces));
+  observeEvent(event);
+
+  // Debug: Verify all timestamps were added to the event
+  qDebug() << "Event created with" << event->timestamps().size()
+           << "timestamps";
+  for (int i = 0; i < event->timestamps().size(); ++i) {
+    const Timestamp &ts = event->timestamps().at(i);
+    qDebug() << "  Timestamp" << i << ":" << ts.startDate() << "to"
+             << ts.endDate();
+  }
 
   m_events.append(event);
   emit eventsChanged();
@@ -306,13 +451,132 @@ QVariantList CalendarController::events() const {
   return list;
 }
 
+void CalendarController::loadTasksAndEventsFromCalendars(
+    const QVariantList &calendars) {
+  qDebug() << "loadTasksAndEventsFromCalendars: Loading from"
+           << calendars.size() << "calendars";
+
+  // Clear existing tasks and events without sending delete requests
+  const auto tasks = std::as_const(m_tasks);
+  for (Task *task : tasks) {
+    if (task) {
+      task->deleteLater();
+    }
+  }
+  m_tasks.clear();
+
+  const auto events = std::as_const(m_events);
+  for (Event *event : events) {
+    if (event) {
+      event->deleteLater();
+    }
+  }
+  m_events.clear();
+
+  // Iterate through calendars
+  for (const QVariant &calendarVariant : calendars) {
+    if (!calendarVariant.isValid()) {
+      continue;
+    }
+
+    QVariantMap calendar = calendarVariant.toMap();
+    if (calendar.isEmpty()) {
+      continue;
+    }
+
+    // Get categories from calendar
+    QVariantList categories = calendar.value("categories").toList();
+    if (categories.isEmpty()) {
+      continue;
+    }
+
+    // Iterate through categories
+    for (const QVariant &categoryVariant : categories) {
+      if (!categoryVariant.isValid()) {
+        continue;
+      }
+
+      QVariantMap category = categoryVariant.toMap();
+      if (category.isEmpty()) {
+        continue;
+      }
+
+      QString categoryId = category.value("id").toString();
+      QString categoryName = category.value("title").toString();
+
+      // Load tasks from this category
+      QVariantList tasks = category.value("tasks").toList();
+      for (const QVariant &taskVariant : tasks) {
+        if (!taskVariant.isValid()) {
+          continue;
+        }
+        QVariantMap taskData = taskVariant.toMap();
+        if (taskData.isEmpty()) {
+          continue;
+        }
+        addTaskFromData(taskData, true);
+      }
+
+      // Load events from this category
+      QVariantList events = category.value("events").toList();
+      qDebug() << "Loading" << events.size() << "events from category"
+               << categoryName;
+      for (const QVariant &eventVariant : events) {
+        if (!eventVariant.isValid()) {
+          continue;
+        }
+        QVariantMap eventData = eventVariant.toMap();
+        if (eventData.isEmpty()) {
+          continue;
+        }
+        // Add category info to event data
+        eventData["categoryId"] = categoryId;
+        eventData["categoryName"] = categoryName;
+        qDebug() << "Loading event:" << eventData.value("title").toString()
+                 << "dueDate:" << eventData.value("dueDate").toString();
+        qDebug() << "Event data keys:" << eventData.keys();
+        qDebug() << "Event timestamps field:" << eventData.value("timestamps");
+
+        // Log the full event data structure for debugging
+        QJsonDocument eventDoc = QJsonDocument::fromVariant(eventData);
+        qDebug() << "Full event JSON:"
+                 << eventDoc.toJson(QJsonDocument::Compact);
+        Event *event = addEventFromData(eventData, true);
+        if (event) {
+          qDebug() << "Event loaded successfully with"
+                   << event->timestamps().size() << "timestamps";
+          if (event->timestamps().size() > 0) {
+            qDebug() << "First timestamp:"
+                     << event->timestamps().first().startDate() << "to"
+                     << event->timestamps().first().endDate();
+          }
+        }
+      }
+    }
+  }
+
+  qDebug() << "loadTasksAndEventsFromCalendars: Loaded" << m_tasks.size()
+           << "tasks and" << m_events.size() << "events";
+  emit tasksChanged();
+  emit eventsChanged();
+}
+
+QString CalendarController::getEffectiveCalendarId() const {
+  if (!m_activeCalendarId.isEmpty()) {
+    return m_activeCalendarId;
+  }
+  // Fallback to AppState's selected calendar
+  return AppState::instance()->getSelectedCalendar();
+}
+
 QString CalendarController::buildUrl(
     const QString &endpoint,
     const QList<QPair<QString, QString>> &queryParams) const {
   QUrl url(QString::fromLatin1(kApiBase) + endpoint);
   QUrlQuery query;
-  if (!m_activeCalendarId.isEmpty()) {
-    query.addQueryItem(QStringLiteral("calendarId"), m_activeCalendarId);
+  const QString calendarId = getEffectiveCalendarId();
+  if (!calendarId.isEmpty()) {
+    query.addQueryItem(QStringLiteral("calendarId"), calendarId);
   }
   for (const auto &pair : queryParams) {
     if (!pair.first.isEmpty()) {
@@ -323,8 +587,12 @@ QString CalendarController::buildUrl(
   return url.toString();
 }
 
+void CalendarController::setActiveCalendarId(const QString &calendarId) {
+  m_activeCalendarId = calendarId;
+}
+
 void CalendarController::sendTaskCreated(Task *task) const {
-  if (!task || m_activeCalendarId.isEmpty()) {
+  if (!task || getEffectiveCalendarId().isEmpty()) {
     return;
   }
 
@@ -348,7 +616,7 @@ void CalendarController::sendTaskCreated(Task *task) const {
 }
 
 void CalendarController::sendTaskUpdated(Task *task) const {
-  if (!task || m_activeCalendarId.isEmpty()) {
+  if (!task || getEffectiveCalendarId().isEmpty()) {
     return;
   }
 
@@ -381,7 +649,7 @@ void CalendarController::sendTaskUpdated(Task *task) const {
 }
 
 void CalendarController::sendTaskDeleted(const QString &taskId) const {
-  if (taskId.isEmpty() || m_activeCalendarId.isEmpty()) {
+  if (taskId.isEmpty() || getEffectiveCalendarId().isEmpty()) {
     return;
   }
   HTTP::getInstance().makeAuthorizedDELETE(buildUrl(
@@ -389,7 +657,7 @@ void CalendarController::sendTaskDeleted(const QString &taskId) const {
 }
 
 void CalendarController::sendTasksCleared() const {
-  if (m_activeCalendarId.isEmpty()) {
+  if (getEffectiveCalendarId().isEmpty()) {
     return;
   }
   HTTP::getInstance().makeAuthorizedDELETE(
@@ -397,7 +665,7 @@ void CalendarController::sendTasksCleared() const {
 }
 
 void CalendarController::sendEventCreated(Event *event) const {
-  if (!event || m_activeCalendarId.isEmpty()) {
+  if (!event || getEffectiveCalendarId().isEmpty()) {
     return;
   }
 
@@ -420,16 +688,94 @@ void CalendarController::sendEventCreated(Event *event) const {
   if (!event->dueDate().isEmpty()) {
     payload.insert(QStringLiteral("dueDate"), event->dueDate());
   }
-  payload.insert(QStringLiteral("timestamps"),
-                 timestampsToJson(event->timestamps()));
+  QJsonArray timestampsArray = timestampsToJson(event->timestamps());
+  payload.insert(QStringLiteral("timestamps"), timestampsArray);
+
+  // Debug: Log what we're sending
+  qDebug() << "sendEventCreated: Sending event with"
+           << event->timestamps().size() << "timestamps";
+  for (int i = 0; i < event->timestamps().size(); ++i) {
+    const Timestamp &ts = event->timestamps().at(i);
+    qDebug() << "  Timestamp" << i << "start:" << ts.startDate()
+             << "end:" << ts.endDate();
+    qDebug() << "  Timestamp" << i
+             << "start ISO:" << toIsoString(ts.startDate())
+             << "end ISO:" << toIsoString(ts.endDate());
+  }
+  qDebug() << "Full payload JSON:"
+           << QJsonDocument(payload).toJson(QJsonDocument::Indented);
 
   HTTP::getInstance().makeAuthorizedPOST(
       buildUrl(QStringLiteral("calendar/event")),
       QJsonDocument(payload).toJson(QJsonDocument::Compact));
 }
 
+void CalendarController::sendEventUpdated(Event *event) const {
+  if (!event || getEffectiveCalendarId().isEmpty()) {
+    return;
+  }
+
+  const QString eventId = event->property("id").toString();
+  if (eventId.isEmpty()) {
+    return;
+  }
+
+  QJsonObject payload;
+  payload.insert(QStringLiteral("title"), event->title());
+  payload.insert(QStringLiteral("description"), event->description());
+  payload.insert(QStringLiteral("location"), event->location());
+  if (event->date().isValid()) {
+    payload.insert(QStringLiteral("date"), event->date().toString(Qt::ISODate));
+  } else {
+    payload.insert(QStringLiteral("date"), QJsonValue());
+  }
+  payload.insert(QStringLiteral("startHour"), event->startHour());
+  payload.insert(QStringLiteral("endHour"), event->endHour());
+  if (!event->categoryId().isEmpty()) {
+    payload.insert(QStringLiteral("categoryId"), event->categoryId());
+  } else {
+    payload.insert(QStringLiteral("categoryId"), QJsonValue());
+  }
+  if (!event->categoryName().isEmpty()) {
+    payload.insert(QStringLiteral("categoryName"), event->categoryName());
+  } else {
+    payload.insert(QStringLiteral("categoryName"), QJsonValue());
+  }
+  if (!event->dueDate().isEmpty()) {
+    payload.insert(QStringLiteral("dueDate"), event->dueDate());
+  } else {
+    payload.insert(QStringLiteral("dueDate"), QJsonValue());
+  }
+  if (!event->timestamps().isEmpty()) {
+    QJsonArray timestampsArray = timestampsToJson(event->timestamps());
+    payload.insert(QStringLiteral("timestamps"), timestampsArray);
+
+    // Debug: Log what we're sending
+    qDebug() << "sendEventUpdated: Sending event with"
+             << event->timestamps().size() << "timestamps";
+    for (int i = 0; i < event->timestamps().size(); ++i) {
+      const Timestamp &ts = event->timestamps().at(i);
+      qDebug() << "  Timestamp" << i << "start:" << ts.startDate()
+               << "end:" << ts.endDate();
+      qDebug() << "  Timestamp" << i
+               << "start ISO:" << toIsoString(ts.startDate())
+               << "end ISO:" << toIsoString(ts.endDate());
+    }
+  } else {
+    payload.insert(QStringLiteral("timestamps"), QJsonValue());
+  }
+
+  qDebug() << "Full update payload JSON:"
+           << QJsonDocument(payload).toJson(QJsonDocument::Indented);
+
+  HTTP::getInstance().makeAuthorizedPATCH(
+      buildUrl(QStringLiteral("calendar/event"),
+               {{QStringLiteral("eventId"), eventId}}),
+      QJsonDocument(payload).toJson(QJsonDocument::Compact));
+}
+
 void CalendarController::sendEventDeleted(const QString &eventId) const {
-  if (eventId.isEmpty() || m_activeCalendarId.isEmpty()) {
+  if (eventId.isEmpty() || getEffectiveCalendarId().isEmpty()) {
     return;
   }
   HTTP::getInstance().makeAuthorizedDELETE(
@@ -438,7 +784,7 @@ void CalendarController::sendEventDeleted(const QString &eventId) const {
 }
 
 void CalendarController::sendEventsCleared() const {
-  if (m_activeCalendarId.isEmpty()) {
+  if (getEffectiveCalendarId().isEmpty()) {
     return;
   }
   HTTP::getInstance().makeAuthorizedDELETE(
@@ -462,4 +808,491 @@ void CalendarController::observeTask(Task *task) {
           [updateFn](const QDateTime &) { updateFn(); });
   connect(task, &Task::timestampChanged, this,
           [updateFn](const Timestamp &) { updateFn(); });
+}
+
+void CalendarController::observeEvent(Event *event) {
+  if (!event) {
+    return;
+  }
+
+  const auto updateFn = [this, event]() { sendEventUpdated(event); };
+
+  connect(event, &Event::titleChanged, this,
+          [updateFn](const QString &) { updateFn(); });
+  connect(event, &Event::descriptionChanged, this,
+          [updateFn](const QString &) { updateFn(); });
+  connect(event, &Event::locationChanged, this,
+          [updateFn](const QString &) { updateFn(); });
+  connect(event, &Event::dateChanged, this,
+          [updateFn](const QDate &) { updateFn(); });
+  connect(event, &Event::startHourChanged, this,
+          [updateFn](double) { updateFn(); });
+  connect(event, &Event::endHourChanged, this,
+          [updateFn](double) { updateFn(); });
+  connect(event, &Event::categoryIdChanged, this,
+          [updateFn](const QString &) { updateFn(); });
+  connect(event, &Event::categoryNameChanged, this,
+          [updateFn](const QString &) { updateFn(); });
+  connect(event, &Event::dueDateChanged, this,
+          [updateFn](const QString &) { updateFn(); });
+  connect(event, &Event::timestampsChanged, this,
+          [updateFn](const QList<Timestamp> &) { updateFn(); });
+}
+
+Task *CalendarController::addTaskFromData(const QVariantMap &taskData,
+                                          bool skipSave) {
+  QString title = taskData.value("title").toString();
+  QString description = taskData.value("description").toString();
+  QString location = taskData.value("location").toString();
+
+  // Parse dueDate
+  QDateTime dueDate;
+  QVariant dueDateVariant = taskData.value("dueDate");
+  if (dueDateVariant.isValid() && !dueDateVariant.isNull()) {
+    if (dueDateVariant.type() == QVariant::String) {
+      QString dueDateStr = dueDateVariant.toString();
+      if (!dueDateStr.isEmpty()) {
+        dueDate = QDateTime::fromString(dueDateStr, Qt::ISODateWithMs);
+        if (!dueDate.isValid()) {
+          dueDate = QDateTime::fromString(dueDateStr, Qt::ISODate);
+        }
+      }
+    } else if (dueDateVariant.canConvert<QDateTime>()) {
+      dueDate = dueDateVariant.toDateTime();
+    }
+  }
+
+  // Parse timestamp
+  Timestamp timestamp;
+  QVariant timestampVariant = taskData.value("timestamp");
+  if (timestampVariant.isValid() && !timestampVariant.isNull()) {
+    QVariantMap timestampMap = timestampVariant.toMap();
+    QVariant startVariant = timestampMap.value("start");
+    QVariant endVariant = timestampMap.value("end");
+
+    QDateTime startDateTime, endDateTime;
+
+    if (startVariant.isValid() && !startVariant.isNull()) {
+      if (startVariant.type() == QVariant::String) {
+        QString startStr = startVariant.toString();
+        if (!startStr.isEmpty()) {
+          startDateTime = QDateTime::fromString(startStr, Qt::ISODateWithMs);
+          if (!startDateTime.isValid()) {
+            startDateTime = QDateTime::fromString(startStr, Qt::ISODate);
+          }
+        }
+      } else if (startVariant.canConvert<QDateTime>()) {
+        startDateTime = startVariant.toDateTime();
+      }
+    }
+
+    if (endVariant.isValid() && !endVariant.isNull()) {
+      if (endVariant.type() == QVariant::String) {
+        QString endStr = endVariant.toString();
+        if (!endStr.isEmpty()) {
+          endDateTime = QDateTime::fromString(endStr, Qt::ISODateWithMs);
+          if (!endDateTime.isValid()) {
+            endDateTime = QDateTime::fromString(endStr, Qt::ISODate);
+          }
+        }
+      } else if (endVariant.canConvert<QDateTime>()) {
+        endDateTime = endVariant.toDateTime();
+      }
+    }
+
+    if (startDateTime.isValid() && endDateTime.isValid()) {
+      timestamp = Timestamp(startDateTime, endDateTime);
+    }
+  }
+
+  Task *task = new Task(title, description, location, dueDate, timestamp, this);
+
+  // Set ID from database
+  QString taskId = taskData.value("id").toString();
+  if (!taskId.isEmpty()) {
+    task->setProperty("id", taskId);
+  } else {
+    task->setProperty("id", QUuid::createUuid().toString(QUuid::WithoutBraces));
+  }
+
+  observeTask(task);
+  m_tasks.append(task);
+
+  if (!skipSave) {
+    emit tasksChanged();
+    sendTaskCreated(task);
+  }
+
+  return task;
+}
+
+Event *CalendarController::addEventFromData(const QVariantMap &eventData,
+                                            bool skipSave) {
+  QString title = eventData.value("title").toString();
+  QString description = eventData.value("description").toString();
+  QString location = eventData.value("location").toString();
+  QString categoryId = eventData.value("categoryId").toString();
+  QString categoryName = eventData.value("categoryName").toString();
+  QString dueDate = eventData.value("dueDate").toString();
+
+  // Parse timestamps
+  QList<Timestamp> timestamps;
+  QVariant timestampsVariant = eventData.value("timestamps");
+  bool hasValidTimestamps = false;
+  if (timestampsVariant.isValid() && !timestampsVariant.isNull()) {
+    QVariantList timestampsList = timestampsVariant.toList();
+    qDebug() << "Found" << timestampsList.size() << "timestamps in event data";
+    for (const QVariant &tsVariant : timestampsList) {
+      if (!tsVariant.isValid()) {
+        continue;
+      }
+      QVariantMap tsMap = tsVariant.toMap();
+      qDebug() << "Timestamp object keys:" << tsMap.keys();
+
+      // Check if there's a nested "timestamp" object (from Drizzle relations)
+      QVariantMap nestedTimestamp;
+      if (tsMap.contains("timestamp")) {
+        QVariant timestampVariant = tsMap.value("timestamp");
+        qDebug() << "Found timestamp field, type:" << timestampVariant.type()
+                 << "isValid:" << timestampVariant.isValid()
+                 << "isNull:" << timestampVariant.isNull();
+        if (timestampVariant.isValid() && !timestampVariant.isNull()) {
+          if (timestampVariant.canConvert<QVariantMap>()) {
+            nestedTimestamp = timestampVariant.toMap();
+            qDebug() << "Found nested timestamp object with keys:"
+                     << nestedTimestamp.keys();
+          } else {
+            qDebug() << "Timestamp field exists but cannot convert to Map";
+          }
+        }
+      } else {
+        qDebug() << "No 'timestamp' field found in timestamp object";
+      }
+
+      // Try multiple possible field names for start/end
+      // First check the nested timestamp object if it exists
+      QVariant startVariant;
+      QVariant endVariant;
+
+      if (!nestedTimestamp.isEmpty()) {
+        startVariant = nestedTimestamp.value("start");
+        endVariant = nestedTimestamp.value("end");
+      }
+
+      // If not found in nested object, check top level
+      if (!startVariant.isValid()) {
+        startVariant = tsMap.value("start");
+      }
+      if (!endVariant.isValid()) {
+        endVariant = tsMap.value("end");
+      }
+
+      // If not found, try alternative names
+      if (!startVariant.isValid() && !nestedTimestamp.isEmpty()) {
+        startVariant = nestedTimestamp.value("startDate");
+      }
+      if (!endVariant.isValid() && !nestedTimestamp.isEmpty()) {
+        endVariant = nestedTimestamp.value("endDate");
+      }
+      if (!startVariant.isValid()) {
+        startVariant = tsMap.value("startDate");
+      }
+      if (!endVariant.isValid()) {
+        endVariant = tsMap.value("endDate");
+      }
+      if (!startVariant.isValid()) {
+        startVariant = tsMap.value("startDateTime");
+      }
+      if (!endVariant.isValid()) {
+        endVariant = tsMap.value("endDateTime");
+      }
+
+      qDebug() << "Start variant valid:" << startVariant.isValid()
+               << "End variant valid:" << endVariant.isValid();
+
+      // If timestamps don't have start/end, they're incomplete - skip them
+      if (!startVariant.isValid() || !endVariant.isValid()) {
+        qDebug()
+            << "Timestamp missing start/end fields, skipping. Available keys:"
+            << tsMap.keys();
+        continue;
+      }
+
+      QDateTime startDateTime, endDateTime;
+
+      if (startVariant.isValid() && !startVariant.isNull()) {
+        if (startVariant.type() == QVariant::String) {
+          QString startStr = startVariant.toString();
+          if (!startStr.isEmpty()) {
+            // Try parsing as full datetime first
+            // Qt's ISO parsing should automatically handle 'Z' as UTC
+            startDateTime = QDateTime::fromString(startStr, Qt::ISODateWithMs);
+            if (!startDateTime.isValid()) {
+              startDateTime = QDateTime::fromString(startStr, Qt::ISODate);
+            }
+            // If parsed successfully and it's in UTC, convert to local time
+            if (startDateTime.isValid()) {
+              if (startDateTime.timeSpec() == Qt::UTC) {
+                startDateTime = startDateTime.toLocalTime();
+                qDebug() << "Converted UTC start time to local:"
+                         << startDateTime;
+              } else if (startStr.endsWith('Z')) {
+                // String has 'Z' but wasn't parsed as UTC - manually set and
+                // convert
+                startDateTime.setTimeSpec(Qt::UTC);
+                startDateTime = startDateTime.toLocalTime();
+                qDebug() << "Manually converted UTC start time to local:"
+                         << startDateTime;
+              }
+            }
+            // If still not valid, try parsing as date only (e.g., "2025-12-14")
+            if (!startDateTime.isValid()) {
+              QDate date = QDate::fromString(startStr, Qt::ISODate);
+              if (!date.isValid()) {
+                date = QDate::fromString(startStr, "yyyy-MM-dd");
+              }
+              if (date.isValid()) {
+                // Use start of day (00:00:00) for date-only strings
+                startDateTime = QDateTime(date, QTime(0, 0, 0));
+              }
+            }
+          }
+        } else if (startVariant.canConvert<QDateTime>()) {
+          startDateTime = startVariant.toDateTime();
+          // If it's in UTC, convert to local time
+          if (startDateTime.isValid() && startDateTime.timeSpec() == Qt::UTC) {
+            startDateTime = startDateTime.toLocalTime();
+          }
+        } else if (startVariant.canConvert<QDate>()) {
+          QDate date = startVariant.toDate();
+          if (date.isValid()) {
+            startDateTime = QDateTime(date, QTime(0, 0, 0));
+          }
+        }
+      }
+
+      if (endVariant.isValid() && !endVariant.isNull()) {
+        if (endVariant.type() == QVariant::String) {
+          QString endStr = endVariant.toString();
+          if (!endStr.isEmpty()) {
+            // Try parsing as full datetime first
+            // Qt's ISO parsing should automatically handle 'Z' as UTC
+            endDateTime = QDateTime::fromString(endStr, Qt::ISODateWithMs);
+            if (!endDateTime.isValid()) {
+              endDateTime = QDateTime::fromString(endStr, Qt::ISODate);
+            }
+            // If parsed successfully and it's in UTC, convert to local time
+            if (endDateTime.isValid()) {
+              if (endDateTime.timeSpec() == Qt::UTC) {
+                endDateTime = endDateTime.toLocalTime();
+                qDebug() << "Converted UTC end time to local:" << endDateTime;
+              } else if (endStr.endsWith('Z')) {
+                // String has 'Z' but wasn't parsed as UTC - manually set and
+                // convert
+                endDateTime.setTimeSpec(Qt::UTC);
+                endDateTime = endDateTime.toLocalTime();
+                qDebug() << "Manually converted UTC end time to local:"
+                         << endDateTime;
+              }
+            }
+            // If still not valid, try parsing as date only (e.g., "2025-12-14")
+            if (!endDateTime.isValid()) {
+              QDate endDate = QDate::fromString(endStr, Qt::ISODate);
+              if (!endDate.isValid()) {
+                endDate = QDate::fromString(endStr, "yyyy-MM-dd");
+              }
+              if (endDate.isValid()) {
+                // If start is also a date and they're the same, use 1 hour
+                // duration Otherwise use end of day
+                if (startDateTime.isValid() &&
+                    startDateTime.date() == endDate) {
+                  // Same day - use 1 hour after start
+                  endDateTime = startDateTime.addSecs(3600); // 1 hour
+                } else {
+                  // Different day - use end of day
+                  endDateTime = QDateTime(endDate, QTime(23, 59, 59));
+                }
+              }
+            }
+          }
+        } else if (endVariant.canConvert<QDateTime>()) {
+          endDateTime = endVariant.toDateTime();
+          // If it's in UTC, convert to local time
+          if (endDateTime.isValid() && endDateTime.timeSpec() == Qt::UTC) {
+            endDateTime = endDateTime.toLocalTime();
+          }
+        } else if (endVariant.canConvert<QDate>()) {
+          QDate endDate = endVariant.toDate();
+          if (endDate.isValid()) {
+            // If start is also a date and they're the same, use 1 hour duration
+            if (startDateTime.isValid() && startDateTime.date() == endDate) {
+              // Same day - use 1 hour after start
+              endDateTime = startDateTime.addSecs(3600);
+            } else {
+              // Different day - use end of day
+              endDateTime = QDateTime(endDate, QTime(23, 59, 59));
+            }
+          }
+        }
+      }
+
+      if (startDateTime.isValid() && endDateTime.isValid()) {
+        // Ensure end is after start
+        if (endDateTime <= startDateTime) {
+          qDebug() << "End date is before or equal to start date, adjusting "
+                      "end to be "
+                      "after start";
+          // If end date is before or equal to start, make end 1 hour after
+          // start
+          endDateTime = startDateTime.addSecs(3600);
+        }
+        qDebug() << "Successfully parsed timestamp:" << startDateTime << "to"
+                 << endDateTime;
+        timestamps.append(Timestamp(startDateTime, endDateTime));
+        hasValidTimestamps = true;
+      } else {
+        qDebug() << "Failed to parse timestamp - startDateTime valid:"
+                 << startDateTime.isValid() << "value:" << startDateTime
+                 << "endDateTime valid:" << endDateTime.isValid()
+                 << "value:" << endDateTime;
+        qDebug() << "Start variant type:" << startVariant.type()
+                 << "value:" << startVariant.toString();
+        qDebug() << "End variant type:" << endVariant.type()
+                 << "value:" << endVariant.toString();
+      }
+    }
+    qDebug() << "Total valid timestamps parsed:" << timestamps.size()
+             << "hasValidTimestamps:" << hasValidTimestamps;
+  } else {
+    qDebug() << "No timestamps field found in event data or it's null";
+  }
+
+  // Parse date, startHour, endHour for backward compatibility
+  QDate date;
+  double startHour = 0.0;
+  double endHour = 1.0; // Default to 1 hour duration
+
+  QVariant dateVariant = eventData.value("date");
+  if (dateVariant.isValid() && !dateVariant.isNull()) {
+    if (dateVariant.type() == QVariant::String) {
+      QString dateStr = dateVariant.toString();
+      if (!dateStr.isEmpty()) {
+        date = QDate::fromString(dateStr, Qt::ISODate);
+      }
+    } else if (dateVariant.canConvert<QDate>()) {
+      date = dateVariant.toDate();
+    }
+  }
+
+  // If no date but we have dueDate, use that
+  if (!date.isValid() && !dueDate.isEmpty()) {
+    date = QDate::fromString(dueDate, Qt::ISODate);
+    if (!date.isValid()) {
+      // Try other date formats
+      date = QDate::fromString(dueDate, "yyyy-MM-dd");
+    }
+  }
+
+  QVariant startHourVariant = eventData.value("startHour");
+  if (startHourVariant.isValid() && !startHourVariant.isNull()) {
+    bool ok = false;
+    double dbStartHour = startHourVariant.toDouble(&ok);
+    if (ok) {
+      startHour = dbStartHour;
+    }
+  }
+
+  QVariant endHourVariant = eventData.value("endHour");
+  if (endHourVariant.isValid() && !endHourVariant.isNull()) {
+    bool ok = false;
+    double dbEndHour = endHourVariant.toDouble(&ok);
+    if (ok) {
+      endHour = dbEndHour;
+    }
+  }
+
+  // If we have valid timestamps, extract date and hours from first timestamp
+  if (!timestamps.isEmpty()) {
+    const Timestamp &firstTs = timestamps.first();
+    if (firstTs.startDate().isValid()) {
+      if (!date.isValid()) {
+        date = firstTs.startDate().date();
+      }
+      // Extract startHour and endHour from the timestamp
+      const QTime startTime = firstTs.startDate().time();
+      const QTime endTime = firstTs.endDate().time();
+      startHour = static_cast<double>(startTime.hour()) +
+                  static_cast<double>(startTime.minute()) / 60.0 +
+                  static_cast<double>(startTime.second()) / 3600.0;
+      endHour = static_cast<double>(endTime.hour()) +
+                static_cast<double>(endTime.minute()) / 60.0 +
+                static_cast<double>(endTime.second()) / 3600.0;
+      qDebug() << "Extracted hours from timestamp - startHour:" << startHour
+               << "endHour:" << endHour;
+    }
+  }
+
+  // If we don't have valid timestamps (either empty or incomplete), create one
+  // from date and hours
+  if (!hasValidTimestamps && date.isValid()) {
+    qDebug() << "Creating timestamp from date" << date.toString()
+             << "with hours" << startHour << "to" << endHour;
+    const QDateTime start(
+        date, QTime(0, 0).addSecs(static_cast<int>(startHour * 3600)));
+    const QDateTime end(date,
+                        QTime(0, 0).addSecs(static_cast<int>(endHour * 3600)));
+    timestamps.clear(); // Clear any incomplete timestamps
+    timestamps.append(Timestamp(start, end));
+    qDebug() << "Created timestamp:" << start << "to" << end;
+  }
+
+  // If we still don't have a date or timestamps, use today with default hours
+  if (timestamps.isEmpty() && !date.isValid()) {
+    qDebug() << "No date available, using today's date";
+    date = QDate::currentDate();
+    const QDateTime start(
+        date, QTime(0, 0).addSecs(static_cast<int>(startHour * 3600)));
+    const QDateTime end(date,
+                        QTime(0, 0).addSecs(static_cast<int>(endHour * 3600)));
+    timestamps.append(Timestamp(start, end));
+  }
+
+  // Final safety check - ensure we have at least one timestamp
+  if (timestamps.isEmpty()) {
+    qDebug() << "WARNING: No timestamps after all parsing attempts, creating "
+                "default";
+    if (!date.isValid()) {
+      date = QDate::currentDate();
+    }
+    const QDateTime start(date, QTime(0, 0));
+    const QDateTime end(date, QTime(1, 0));
+    timestamps.append(Timestamp(start, end));
+  }
+
+  qDebug() << "Final event state - timestamps:" << timestamps.size()
+           << "date:" << date.toString() << "startHour:" << startHour
+           << "endHour:" << endHour;
+
+  Event *event =
+      new Event(title, description, location, timestamps, date, startHour,
+                endHour, categoryId, categoryName, dueDate, this);
+
+  // Set ID from database
+  QString eventId = eventData.value("id").toString();
+  if (!eventId.isEmpty()) {
+    event->setProperty("id", eventId);
+  } else {
+    event->setProperty("id",
+                       QUuid::createUuid().toString(QUuid::WithoutBraces));
+  }
+
+  observeEvent(event);
+  m_events.append(event);
+
+  if (!skipSave) {
+    emit eventsChanged();
+    sendEventCreated(event);
+  }
+
+  return event;
 }

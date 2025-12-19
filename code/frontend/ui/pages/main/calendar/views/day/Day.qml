@@ -48,6 +48,14 @@ ColumnLayout {
         return enabledList;
     }
     property CalendarController calendarController: _calendarController
+    property int selectedEventIndex: -1  // Track the currently selected event index to highlight all its timestamps
+    property var selectedEvent: null  // Track the currently selected event object
+    
+    function isEventSelected(event) {
+        if (!event || selectedEventIndex < 0) return false;
+        var eventIndex = calendarController.indexOfEvent(event);
+        return eventIndex === selectedEventIndex && eventIndex >= 0;
+    }
 
     signal weekClicked(var date)
     signal monthClicked(var date)
@@ -551,16 +559,20 @@ ColumnLayout {
                             y: (event.startHour / 24) * dayColumn.height
                             height: ((event.endHour - event.startHour) / 24) * dayColumn.height
                             color: day.getCategoryColour(event.categoryId)
-                            opacity: 0.85
+                            opacity: day.selectedEvent === event ? 1.0 : 0.85
                             radius: Themes.rounded_sm
-                            border.width: 1
-                            border.color: day.getCategoryBorderColour(event.categoryId)
+                            border.width: day.selectedEvent === event ? 2 : 1
+                            border.color: day.selectedEvent === event ? Themes.lavender : day.getCategoryBorderColour(event.categoryId)
 
                             MouseArea {
                                 anchors.fill: parent
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 onClicked: (mouse) => {
                                     if (mouse.button === Qt.LeftButton) {
+                                        // Set this event as selected to highlight all its timestamps
+                                        var eventIndex = calendarController.indexOfEvent(event);
+                                        day.selectedEventIndex = eventIndex;
+                                        day.selectedEvent = event;
                                         // Open edit modal
                                         eventEditorModal.loadEvent(event);
                                         eventEditorModal.open();
@@ -1045,6 +1057,8 @@ ColumnLayout {
             function loadEvent(event) {
                 currentEvent = event;
                 currentEventIndex = calendarController.indexOfEvent(event);
+                // Set the selected event to highlight all its timestamps
+                day.selectedEvent = event;
                 editTitleField.text = event.title;
                 editLocationField.text = event.location || "";
                 editDueDateField.text = event.dueDate || "";
@@ -1073,6 +1087,11 @@ ColumnLayout {
                 if (!day.isCategoryInList(selectedCategoryId))
                     selectedCategoryId = day.getDefaultCategoryId();
 
+            }
+            
+            onClosed: {
+                // Clear selection when modal closes (optional - comment out if you want selection to persist)
+                // day.selectedEvent = null;
             }
 
             parent: Overlay.overlay

@@ -2,6 +2,8 @@
 
 #include <QDebug>
 #include <QTime>
+#include <QVariantList>
+#include <QVariantMap>
 #include <QtGlobal>
 
 #include <algorithm>
@@ -53,9 +55,15 @@ Event::Event(const QString &title, const QString &description,
     m_endHour = m_startHour;
   }
 
+  qDebug() << "Event constructor: Adding" << timestamps.size() << "timestamps";
   for (const Timestamp &timestamp : timestamps) {
+    qDebug() << "  Adding timestamp:" << timestamp.startDate() << "to"
+             << timestamp.endDate();
     addTimestamp(timestamp);
+    qDebug() << "  Timestamps count after add:" << m_timestamps.size();
   }
+  qDebug() << "Event constructor: Final timestamps count:"
+           << m_timestamps.size();
 
   if (m_timestamps.isEmpty() && m_date.isValid()) {
     const QDateTime start(m_date, timeFromHour(m_startHour));
@@ -92,11 +100,14 @@ QString Event::dueDate() const { return m_dueDate; }
 
 void Event::addTimestamp(const Timestamp &timestamp) {
   if (!isTimestampValid(timestamp)) {
-    qWarning() << "Attempted to add invalid timestamp";
+    qWarning() << "Attempted to add invalid timestamp:" << timestamp.startDate()
+               << "to" << timestamp.endDate();
     return;
   }
 
   m_timestamps.append(timestamp);
+  qDebug() << "addTimestamp: Added timestamp, total count:"
+           << m_timestamps.size();
   if (m_timestamps.size() == 1) {
     syncFromFirstTimestamp();
   }
@@ -175,6 +186,34 @@ void Event::clearTimestamps() {
     m_endHour = 0.0;
     emit endHourChanged(m_endHour);
   }
+}
+
+QVariantList Event::timestampsAsVariantList() const {
+  QVariantList list;
+  list.reserve(m_timestamps.size());
+  for (const Timestamp &ts : m_timestamps) {
+    // Convert Timestamp to QVariantMap so QML can access the properties
+    // Store QDateTime objects directly - QML should be able to use them
+    QVariantMap map;
+    QDateTime startDt = ts.startDate();
+    QDateTime endDt = ts.endDate();
+
+    // Store both as QDateTime (for direct use) and as milliseconds (for
+    // JavaScript Date conversion)
+    map.insert("startDate", startDt);
+    map.insert("endDate", endDt);
+    map.insert("startDateMs",
+               startDt.isValid() ? startDt.toMSecsSinceEpoch() : QVariant());
+    map.insert("endDateMs",
+               endDt.isValid() ? endDt.toMSecsSinceEpoch() : QVariant());
+    map.insert("startDateStr",
+               startDt.isValid() ? startDt.toString(Qt::ISODate) : QString());
+    map.insert("endDateStr",
+               endDt.isValid() ? endDt.toString(Qt::ISODate) : QString());
+
+    list.append(map);
+  }
+  return list;
 }
 
 void Event::setTitle(const QString &title) {
