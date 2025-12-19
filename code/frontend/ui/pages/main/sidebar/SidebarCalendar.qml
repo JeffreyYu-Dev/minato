@@ -62,6 +62,10 @@ Column {
 
         onCreateCategorySuccess: (success) => {
             console.log(success);
+            if (success) {
+                calendarController.refreshCalendars();
+                createCategoryPopup.close();
+            }
         }
     }
 

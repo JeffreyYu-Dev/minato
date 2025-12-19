@@ -218,14 +218,17 @@ void CalendarController::createCategory(QString calendarId, QString name,
   QString url =
       Config::getApiUrl() + "/api/calendar/category?calendarId=" + calendarId;
 
-  HTTP::getInstance().makeAuthorizedPOST(url, data);
+  // Disconnect any previous connections to avoid multiple handlers
+  disconnect(&HTTP::getInstance(), &HTTP::postRequestFinished, this, nullptr);
 
   connect(&HTTP::getInstance(), &HTTP::postRequestFinished, this,
-          [this](const QVariantMap &response) {
-            if (response.value("success").toBool() == false) {
-              emit createCategorySuccess(response.value("success").toBool());
-            }
-          });
+          [this](const QVariantMap &response, int statusCode) {
+            bool success = response.value("success").toBool() && statusCode == 200;
+            emit createCategorySuccess(success);
+          },
+          Qt::SingleShotConnection);
+
+  HTTP::getInstance().makeAuthorizedPOST(url, data);
 }
 
 void CalendarController::renameCategory(QString calendarId, QString categoryId,

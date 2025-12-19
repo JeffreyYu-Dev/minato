@@ -48,6 +48,10 @@ Rectangle {
     Layout.preferredHeight: Themes.h_12
     color: Themes.base
 
+    CalendarController {
+        id: calendarController
+    }
+
     RowLayout {
         width: parent.width - Themes.m_4
         height: parent.height - Themes.m_4
@@ -85,6 +89,19 @@ Rectangle {
 
         Item {
             Layout.fillWidth: true
+        }
+
+        // Refresh Button
+        CustomButton {
+            id: refreshButton
+
+            Layout.fillHeight: true
+            Layout.preferredWidth: height
+            text: "↻"
+            font.bold: true
+            onClicked: {
+                calendarController.refreshCalendars();
+            }
         }
 
         // Group Settings Button (only show for group calendars)
@@ -179,10 +196,6 @@ Rectangle {
 
         width: 500
         maxHeight: 600
-
-        CalendarController {
-            id: calendarController
-        }
 
         // Close dialog if selected calendar changes to a non-group calendar
         Connections {
