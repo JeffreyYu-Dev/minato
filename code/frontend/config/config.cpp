@@ -51,9 +51,32 @@ void Config::removeAccessToken() {
 
 void Config::storeTokens(const QString &accessToken,
                          const QString &refreshToken) {
-  qDebug() << "storing token" + accessToken;
-  settings.setValue(Config::getAccessTokenKey(), accessToken);
-  settings.setValue(Config::getRefreshTokenKey(), refreshToken);
+  QString accessTokenKey = Config::getAccessTokenKey();
+  QString refreshTokenKey = Config::getRefreshTokenKey();
+  
+  qDebug() << "storeTokens called - accessToken length:" << accessToken.length() 
+           << "refreshToken length:" << refreshToken.length();
+  qDebug() << "Using keys - accessTokenKey:" << accessTokenKey 
+           << "refreshTokenKey:" << refreshTokenKey;
+  
+  if (accessTokenKey.isEmpty() || refreshTokenKey.isEmpty()) {
+    qDebug() << "ERROR: Token storage keys are empty! Cannot store tokens.";
+    return;
+  }
+  
+  if (accessToken.isEmpty() || refreshToken.isEmpty()) {
+    qDebug() << "ERROR: Attempting to store empty tokens! This should not happen.";
+    return;
+  }
+  
+  settings.setValue(accessTokenKey, accessToken);
+  settings.setValue(refreshTokenKey, refreshToken);
+  
+  // Verify storage
+  QString storedAccess = settings.value(accessTokenKey).toString();
+  QString storedRefresh = settings.value(refreshTokenKey).toString();
+  qDebug() << "Tokens stored - verifying - accessToken stored:" << !storedAccess.isEmpty() 
+           << "refreshToken stored:" << !storedRefresh.isEmpty();
 }
 
 QString Config::getAppName() { return settings.value("app/name").toString(); }

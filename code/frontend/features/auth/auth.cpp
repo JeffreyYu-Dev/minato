@@ -15,8 +15,8 @@ void Auth::signIn(QString username, QString password) {
   HTTP::getInstance().POST(Config::getApiUrl() + "/auth/login", data);
 
   connect(&HTTP::getInstance(), &HTTP::postRequestFinished, this,
-          [this](const QVariantMap &response) {
-            if (response.value("success").toBool() == false) {
+          [this](const QVariantMap &response, int statusCode) {
+            if (statusCode != 200 || response.value("success").toBool() == false) {
               emit signUpSuccess(false);
               return;
             }
@@ -24,7 +24,13 @@ void Auth::signIn(QString username, QString password) {
             QString token = jwt.value("token").toString();
             QString refreshToken = jwt.value("refreshToken").toString();
 
-            qDebug() << "Storing tokens from login";
+            if (token.isEmpty() || refreshToken.isEmpty()) {
+              qDebug() << "ERROR: Received empty tokens from login! Token empty:" << token.isEmpty() << "RefreshToken empty:" << refreshToken.isEmpty();
+              emit signUpSuccess(false);
+              return;
+            }
+
+            qDebug() << "Storing tokens from login - token length:" << token.length() << "refreshToken length:" << refreshToken.length();
             Config::storeTokens(token, refreshToken);
 
             //   store user in app state
@@ -50,8 +56,8 @@ void Auth::signUp(QString username, QString password, QString firstname,
   HTTP::getInstance().POST(Config::getApiUrl() + "/auth/register", data);
 
   connect(&HTTP::getInstance(), &HTTP::postRequestFinished, this,
-          [this](const QVariantMap &response) {
-            if (response.value("success").toBool() == false) {
+          [this](const QVariantMap &response, int statusCode) {
+            if (statusCode != 200 || response.value("success").toBool() == false) {
               emit signUpSuccess(false);
               return;
             }
@@ -60,7 +66,13 @@ void Auth::signUp(QString username, QString password, QString firstname,
             QString token = jwt.value("token").toString();
             QString refreshToken = jwt.value("refreshToken").toString();
 
-            qDebug() << "Storing tokens from signup";
+            if (token.isEmpty() || refreshToken.isEmpty()) {
+              qDebug() << "ERROR: Received empty tokens from signup! Token empty:" << token.isEmpty() << "RefreshToken empty:" << refreshToken.isEmpty();
+              emit signUpSuccess(false);
+              return;
+            }
+
+            qDebug() << "Storing tokens from signup - token length:" << token.length() << "refreshToken length:" << refreshToken.length();
             Config::storeTokens(token, refreshToken);
 
             //   store user in app state

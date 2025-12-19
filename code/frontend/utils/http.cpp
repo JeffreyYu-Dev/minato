@@ -22,6 +22,12 @@ QVariantMap jsonToMap(const QByteArray &json) {
 void getNewTokens(
     const QString &refreshToken,
     std::function<void(const QString &, const QString &)> callback) {
+  // Safety check: don't attempt token refresh with empty refresh token
+  if (refreshToken.isEmpty()) {
+    qDebug() << "getNewTokens called with empty refresh token - aborting";
+    return;
+  }
+
   QString url = Config::getApiUrl() + "/auth/token";
 
   HTTP &http = HTTP::getInstance();
@@ -31,14 +37,36 @@ void getNewTokens(
   QJsonDocument doc(json);
   QByteArray data = doc.toJson();
 
-  // Connect to POST signal, not GET
+  // Connect to POST success signal
   QObject::connect(
       &http, &HTTP::postRequestFinished, &http,
       [callback](const QVariantMap &response, int statusCode) {
-        QString accessToken = response["token"].toString();
-        QString refreshToken = response["refreshToken"].toString();
-        qDebug() << accessToken;
-        callback(accessToken, refreshToken);
+        // Only proceed if status code is 200 and we have valid tokens
+        if (statusCode == 200) {
+          QString accessToken = response["token"].toString();
+          QString refreshToken = response["refreshToken"].toString();
+          
+          // Only call callback if we have valid tokens
+          if (!accessToken.isEmpty() && !refreshToken.isEmpty()) {
+            qDebug() << "Token refresh successful";
+            callback(accessToken, refreshToken);
+          } else {
+            qDebug() << "Token refresh failed: empty tokens in response";
+            // Don't call callback - this will prevent the original request from being sent
+          }
+        } else {
+          qDebug() << "Token refresh failed with status code:" << statusCode;
+          // Don't call callback - this will prevent the original request from being sent
+        }
+      },
+      Qt::SingleShotConnection);
+
+  // Also handle errors
+  QObject::connect(
+      &http, &HTTP::postRequestError, &http,
+      [](const QVariantMap &response, int statusCode) {
+        qDebug() << "Token refresh error with status code:" << statusCode;
+        // Don't call callback - this will prevent the original request from being sent
       },
       Qt::SingleShotConnection);
 
@@ -61,18 +89,31 @@ void validateSession(const QString &token, std::function<void()> onReady) {
 
   QString refreshToken = Config::getRefreshToken();
 
+  if (refreshToken.isEmpty()) {
+    qDebug() << "No refresh token available";
+    // Don't proceed with the request
+    return;
+  }
+
   if (decoder.isTokenExpired(refreshToken)) {
     qDebug() << "refresh token is expired";
     // Handle this case - maybe redirect to login?
+    // Don't clear tokens here - let the user handle it
     return;
   }
 
   // Wait for tokens to refresh, THEN call onReady
   getNewTokens(refreshToken, [onReady](const QString &accessToken,
                                        const QString &refreshToken) {
-    Config::storeTokens(accessToken, refreshToken);
-    qDebug() << "Tokens refreshed, now ready";
-    onReady(); // NOW proceed with the request
+    // Only store tokens if they're valid
+    if (!accessToken.isEmpty() && !refreshToken.isEmpty()) {
+      Config::storeTokens(accessToken, refreshToken);
+      qDebug() << "Tokens refreshed, now ready";
+      onReady(); // NOW proceed with the request
+    } else {
+      qDebug() << "Token refresh returned empty tokens, not proceeding with request";
+      // Don't call onReady - this prevents the request from being sent
+    }
   });
 }
 
