@@ -45,18 +45,20 @@ void getNewTokens(
         if (statusCode == 200) {
           QString accessToken = response["token"].toString();
           QString refreshToken = response["refreshToken"].toString();
-          
+
           // Only call callback if we have valid tokens
           if (!accessToken.isEmpty() && !refreshToken.isEmpty()) {
             qDebug() << "Token refresh successful";
             callback(accessToken, refreshToken);
           } else {
             qDebug() << "Token refresh failed: empty tokens in response";
-            // Don't call callback - this will prevent the original request from being sent
+            // Don't call callback - this will prevent the original request from
+            // being sent
           }
         } else {
           qDebug() << "Token refresh failed with status code:" << statusCode;
-          // Don't call callback - this will prevent the original request from being sent
+          // Don't call callback - this will prevent the original request from
+          // being sent
         }
       },
       Qt::SingleShotConnection);
@@ -66,7 +68,8 @@ void getNewTokens(
       &http, &HTTP::postRequestError, &http,
       [](const QVariantMap &response, int statusCode) {
         qDebug() << "Token refresh error with status code:" << statusCode;
-        // Don't call callback - this will prevent the original request from being sent
+        // Don't call callback - this will prevent the original request from
+        // being sent
       },
       Qt::SingleShotConnection);
 
@@ -111,7 +114,8 @@ void validateSession(const QString &token, std::function<void()> onReady) {
       qDebug() << "Tokens refreshed, now ready";
       onReady(); // NOW proceed with the request
     } else {
-      qDebug() << "Token refresh returned empty tokens, not proceeding with request";
+      qDebug()
+          << "Token refresh returned empty tokens, not proceeding with request";
       // Don't call onReady - this prevents the request from being sent
     }
   });
