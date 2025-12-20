@@ -86,3 +86,7 @@ CMakeLists.txt.user*
 
 
 .qtcreator/
+
+
+node_modules/
+.env
